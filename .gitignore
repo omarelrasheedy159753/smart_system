@@ -1,3 +1,16 @@
 node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# Local configuration and credentials
 .env
+.env.*
+!.env.example
+*.local
+
+# Logs and operating system files
+logs/
 *.log
+.DS_Store
+Thumbs.db

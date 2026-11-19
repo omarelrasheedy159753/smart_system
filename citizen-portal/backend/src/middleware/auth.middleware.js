@@ -1,0 +1,32 @@
+import jwt from 'jsonwebtoken';
+import { AppError } from './error.middleware.js';
+
+export function authenticate(req, res, next) {
+  const authorization = req.headers?.authorization;
+  let token;
+
+  if (authorization !== undefined) {
+    const match = typeof authorization === 'string'
+      && /^Bearer\s+(\S+)$/i.exec(authorization);
+
+    if (!match) {
+      return next(new AppError('Use Authorization: Bearer <token>.', 401));
+    }
+
+    token = match[1];
+  } else {
+    token = req.cookies?.token;
+  }
+
+  if (!token) {
+    return next(new AppError('Not authenticated. Please log in.', 401));
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = decoded; // { id, email, role }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}

@@ -1,0 +1,17 @@
+Add Bearer authentication and protected menu CRUD
+
+Keep public citizen registration and login in the existing routes, controllers,
+services, and repositories. Services validate credentials, hash and compare
+passwords with bcrypt, and sign expiring JWTs using environment configuration.
+Controllers return the JWT to API clients while preserving the portal cookie.
+
+Centralize JWT verification in authentication middleware, accept Authorization:
+Bearer tokens or the existing cookie, and attach verified claims to req.user.
+Reject missing, malformed, invalid, and expired credentials with HTTP 401.
+
+Protect every /api/menu route with shared authentication middleware. Keep HTTP
+responses in controllers, menu validation in services, and parameterized SQL in
+repositories. Add the menu_items migration without changing existing tables.
+
+Add middleware tests, PostgreSQL integration tests using a rolled-back test
+schema, a Postman collection, recorded API results, and a screenshot checklist.

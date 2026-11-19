@@ -1,4 +1,34 @@
-# Smart City Project — Auth & User API
+# Smart City Project
+
+CityConnect includes frontends for citizens, service providers, administrators,
+and employees, plus the citizen portal's authentication backend and middleware.
+
+| Component | Directory | Development command from the project root |
+| --- | --- | --- |
+| Citizen frontend | `citizen-portal/` | `npm run dev:citizen` |
+| Provider frontend | `provider-portal/` | `npm run dev:provider` |
+| Admin frontend | `admin-portal/` | `npm run dev:admin` |
+| Employee frontend | `employee-portal/` | `npm run dev:employee` |
+| Citizen backend | `citizen-portal/backend/` | `npm --prefix citizen-portal/backend run dev` |
+
+Install dependencies with `npm install` inside each component directory before
+running it. Configure the citizen backend's `.env` using its `.env.example`.
+See [the citizen backend documentation](citizen-portal/backend/README.md) for
+database setup, authentication routes, middleware, and tests.
+
+Each frontend supports `npm run build` from its directory. Run the citizen
+backend checks from the project root:
+
+```sh
+npm --prefix citizen-portal/backend test
+npm --prefix citizen-portal/backend run test:integration
+```
+
+The integration suite requires PostgreSQL and uses an isolated, rolled-back
+schema. The original root API can be started with `npm install` and `npm start`;
+its documentation follows.
+
+## Original Auth & User API
 
 A RESTful API for managing citizens in a Smart City platform. Built with Node.js and Express.
 

@@ -1,15 +1,17 @@
 {
-  "name": "smart_city",
+  "name": "smart-system-project",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
+  "description": "CityConnect portals and citizen authentication backend",
+  "license": "ISC",
   "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev:citizen": "npm --prefix citizen-portal run dev",
+    "dev:provider": "npm --prefix provider-portal run dev",
+    "dev:admin": "npm --prefix admin-portal run dev",
+    "dev:employee": "npm --prefix employee-portal run dev"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",

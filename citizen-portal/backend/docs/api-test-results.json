@@ -1,0 +1,495 @@
+{
+  "runner": "Node.js test runner with real HTTP requests and PostgreSQL",
+  "isolation": "Temporary schema inside a transaction; rolled back after testing",
+  "passwordStorage": {
+    "algorithm": "bcrypt",
+    "cost": 12,
+    "plaintextStored": false,
+    "passwordComparisonPassed": true
+  },
+  "responses": [
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/register",
+      "authentication": "None",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Full name, email and password are required."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/register",
+      "authentication": "None",
+      "status": 201,
+      "response": {
+        "success": true,
+        "message": "Account created successfully.",
+        "citizen": {
+          "citizen_id": 1,
+          "full_name": "Lab Test Citizen",
+          "email": "auth-menu-test@example.invalid",
+          "unit_number": null
+        },
+        "token": "[JWT omitted from saved report]"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/register",
+      "authentication": "None",
+      "status": 409,
+      "response": {
+        "success": false,
+        "message": "An account with this email already exists."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/login",
+      "authentication": "None",
+      "status": 200,
+      "response": {
+        "success": true,
+        "message": "Logged in successfully.",
+        "citizen": {
+          "citizen_id": 1,
+          "full_name": "Lab Test Citizen",
+          "email": "auth-menu-test@example.invalid",
+          "profile_settings": null,
+          "unit_number": null,
+          "created_at": "2026-11-18T08:28:42.660Z"
+        },
+        "token": "[JWT omitted from saved report]"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/login",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Invalid email or password."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/login",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Invalid email or password."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/citizen/login",
+      "authentication": "None",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Email and password are required."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/citizen/me",
+      "authentication": "Authorization header",
+      "status": 200,
+      "response": {
+        "success": true,
+        "citizen": {
+          "citizen_id": 1,
+          "full_name": "Lab Test Citizen",
+          "email": "auth-menu-test@example.invalid",
+          "unit_number": null,
+          "profile_settings": null
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/citizen/me",
+      "authentication": "Cookie",
+      "status": 200,
+      "response": {
+        "success": true,
+        "citizen": {
+          "citizen_id": 1,
+          "full_name": "Lab Test Citizen",
+          "email": "auth-menu-test@example.invalid",
+          "unit_number": null,
+          "profile_settings": null
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Invalid token."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Token has expired. Please log in again."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Invalid token."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Use Authorization: Bearer <token>."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Invalid token."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 200,
+      "response": {
+        "success": true,
+        "items": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 201,
+      "response": {
+        "success": true,
+        "item": {
+          "id": 1,
+          "name": "Soup",
+          "description": "Daily soup",
+          "price": 25.5
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Not authenticated. Please log in."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/1",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Not authenticated. Please log in."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Not authenticated. Please log in."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/menu/1",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Not authenticated. Please log in."
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/menu/1",
+      "authentication": "None",
+      "status": 401,
+      "response": {
+        "success": false,
+        "message": "Not authenticated. Please log in."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/1",
+      "authentication": "Authorization header",
+      "status": 200,
+      "response": {
+        "success": true,
+        "item": {
+          "id": 1,
+          "name": "Soup",
+          "description": "Daily soup",
+          "price": 25.5
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/menu/1",
+      "authentication": "Authorization header",
+      "status": 200,
+      "response": {
+        "success": true,
+        "item": {
+          "id": 1,
+          "name": "Updated Soup",
+          "description": "",
+          "price": 30
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/0",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Menu item ID must be a positive integer."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/-1",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Menu item ID must be a positive integer."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/abc",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Menu item ID must be a positive integer."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/1.5",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Menu item ID must be a positive integer."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/1e0",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Menu item ID must be a positive integer."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/2147483648",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Menu item ID must be a positive integer."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Name is required and must be at most 150 characters."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Name is required and must be at most 150 characters."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Price must be a non-negative number with at most two decimal places."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Price must be a non-negative number with at most two decimal places."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Price must be a non-negative number with at most two decimal places."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Price must be a non-negative number with at most two decimal places."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Price must be a non-negative number with at most two decimal places."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Description must be a string of at most 2000 characters."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "Description must be a string of at most 2000 characters."
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/menu",
+      "authentication": "Authorization header",
+      "status": 400,
+      "response": {
+        "success": false,
+        "message": "A menu item object is required."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/2147483647",
+      "authentication": "Authorization header",
+      "status": 404,
+      "response": {
+        "success": false,
+        "message": "Menu item not found."
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/api/menu/2147483647",
+      "authentication": "Authorization header",
+      "status": 404,
+      "response": {
+        "success": false,
+        "message": "Menu item not found."
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/menu/2147483647",
+      "authentication": "Authorization header",
+      "status": 404,
+      "response": {
+        "success": false,
+        "message": "Menu item not found."
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/menu/1",
+      "authentication": "Authorization header",
+      "status": 200,
+      "response": {
+        "success": true,
+        "message": "Menu item deleted successfully."
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/1",
+      "authentication": "Authorization header",
+      "status": 404,
+      "response": {
+        "success": false,
+        "message": "Menu item not found."
+      }
+    }
+  ]
+}
