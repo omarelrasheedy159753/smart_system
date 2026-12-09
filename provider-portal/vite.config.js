@@ -18,6 +18,6 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
     ],
     server: { proxy, fs: { allow: ['..'] } },
-    preview: { proxy },
+    preview: { proxy, allowedHosts: true },
   }
 })

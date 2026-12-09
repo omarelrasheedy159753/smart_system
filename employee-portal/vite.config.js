@@ -12,6 +12,6 @@ export default defineConfig(({ mode }) => {
     tailwindcss(),
   ],
   server: { port: 5177, strictPort: true, proxy, fs: { allow: ['..'] } },
-  preview: { proxy },
+  preview: { proxy, allowedHosts: true },
   }
 })
