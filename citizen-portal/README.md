@@ -1,16 +1,45 @@
-# React + Vite
+# Citizen Portal
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The citizen frontend uses React and Vite. Its authentication, messages, and menu
+API runs in `backend/` with Express and PostgreSQL.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Install both sets of dependencies from the project root:
 
-## React Compiler
+```sh
+npm --prefix citizen-portal install
+npm --prefix citizen-portal/backend install
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Configure `backend/.env` using `backend/.env.example`, and set up PostgreSQL as
+described in [the backend README](backend/README.md). Then run:
 
-## Expanding the Oxlint configuration
+```sh
+npm run dev:citizen
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+From inside `citizen-portal/`, `npm run dev` starts the same flow. It starts the
+backend, waits for its health endpoint, and starts Vite. An already running
+citizen backend is reused. Ctrl+C stops the processes started by this command.
+
+API calls use `/api` on the frontend origin. Vite proxies them to the citizen
+backend, including session cookies. The backend port comes from `PORT` or
+`backend/.env`, defaulting to `5000`.
+
+When managing the backend separately, use `npm run dev:frontend`. Copy the
+frontend `.env.example` to `.env` if you need to change `API_PROXY_TARGET`.
+For a deployed frontend with a separate API, set `VITE_API_BASE_URL` to the full
+API URL, including `/api`, and configure the backend's allowed frontend origin.
+Otherwise, configure your host to forward `/api` to the backend.
+
+## Checks
+
+```sh
+npm --prefix citizen-portal test
+npm --prefix citizen-portal run build
+npm --prefix citizen-portal/backend test
+npm --prefix citizen-portal/backend run test:integration
+```
+
+The backend integration suite requires PostgreSQL and rolls back its test data.

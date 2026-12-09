@@ -1,9 +1,6 @@
-// modules/messages/messages.repository.js — database access for conversations & messages
-// Only SQL queries, parameterized statements
 
 import pool from '../../config/db.js';
 
-// Get all conversations for a citizen with details and last message preview
 export async function findConversationsByCitizen(citizenId) {
   const query = `
     SELECT 
@@ -111,39 +108,4 @@ export async function markMessagesAsRead(conversationId, readerRole) {
       AND read_at IS NULL;
   `;
   await pool.query(query, [conversationId, readerRole]);
-}
-
-// Create default welcome conversations for a citizen if none exist
-export async function seedDefaultConversationsForCitizen(citizenId) {
-  // Check if citizen already has conversations
-  const existing = await pool.query('SELECT conversation_id FROM conversations WHERE citizen_id = $1 LIMIT 1', [citizenId]);
-  if (existing.rows.length > 0) return;
-
-  // Find first provider & admin
-  const pRes = await pool.query('SELECT provider_id FROM providers LIMIT 1');
-  const aRes = await pool.query('SELECT admin_id FROM admins LIMIT 1');
-
-  if (pRes.rows.length > 0) {
-    const c1 = await pool.query(
-      'INSERT INTO conversations (citizen_id, provider_id) VALUES ($1, $2) RETURNING conversation_id',
-      [citizenId, pRes.rows[0].provider_id]
-    );
-    await pool.query(
-      `INSERT INTO messages (conversation_id, sender_role, message_text, sent_at)
-       VALUES ($1, 'provider', 'Hello! Thanks for reaching out. How can we help you with your city services today?', NOW())`,
-      [c1.rows[0].conversation_id]
-    );
-  }
-
-  if (aRes.rows.length > 0) {
-    const c2 = await pool.query(
-      'INSERT INTO conversations (citizen_id, admin_id) VALUES ($1, $2) RETURNING conversation_id',
-      [citizenId, aRes.rows[0].admin_id]
-    );
-    await pool.query(
-      `INSERT INTO messages (conversation_id, sender_role, message_text, sent_at)
-       VALUES ($1, 'admin', 'Welcome to CityConnect! If you have any questions or city issues, let us know here.', NOW())`,
-      [c2.rows[0].conversation_id]
-    );
-  }
 }

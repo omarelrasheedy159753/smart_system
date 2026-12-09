@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   Building2,
   User,
@@ -13,19 +13,22 @@ import {
   ArrowUpRight,
   AlertCircle,
   Loader2,
-  Check
+  Check,
+  Clock
 } from 'lucide-react'
 import cityNightImg from '../assets/city-night.jpg'
 import { registerCitizen } from '../api/authApi'
 
 export default function Register() {
-  const navigate = useNavigate()
   const fileInputRef = useRef(null)
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [unitNumber, setUnitNumber] = useState('')
+  const [nationalIdNumber, setNationalIdNumber] = useState('')
+  const [phone, setPhone] = useState('')
   const [nationalIdFile, setNationalIdFile] = useState(null)
+  const [submitted, setSubmitted] = useState(null)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -77,15 +80,30 @@ export default function Register() {
       return
     }
 
+    if (!/^\d{14}$/.test(nationalIdNumber.replace(/[\s-]/g, ''))) {
+      setError('Enter your 14-digit national ID number.')
+      return
+    }
+    if (!unitNumber.trim()) {
+      setError('Enter your unit number.')
+      return
+    }
+    if (!nationalIdFile) {
+      setError('Upload a photo or scan of your national ID.')
+      return
+    }
+
     setLoading(true)
     try {
-      await registerCitizen({
+      const data = await registerCitizen({
         full_name: fullName,
         email,
         password,
-        unit_number: unitNumber || null
-      })
-      navigate('/dashboard')
+        unit_number: unitNumber.trim(),
+        national_id_number: nationalIdNumber.replace(/[\s-]/g, ''),
+        phone: phone.trim(),
+      }, nationalIdFile)
+      setSubmitted({ email: data.citizen?.email || email, message: data.message })
     } catch (err) {
       setError(err.message || 'Failed to register. Please check your connection.')
     } finally {
@@ -158,6 +176,27 @@ export default function Register() {
               </p>
             </div>
 
+            {submitted ? (
+              <div className="space-y-4 text-xs">
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+                  <Clock className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="font-semibold text-amber-900 text-sm">Waiting for approval</h3>
+                    <p className="text-amber-800 mt-1 leading-relaxed">{submitted.message}</p>
+                  </div>
+                </div>
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-start gap-3">
+                  <Mail className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <p className="text-slate-600 leading-relaxed">
+                    We will send the result to <span className="font-semibold text-slate-900">{submitted.email}</span>.
+                    You can log in after you receive the approval e-mail.
+                  </p>
+                </div>
+                <Link to="/login" className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs flex items-center justify-center gap-1.5">
+                  Back to login <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
               {error && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg flex items-center gap-2 text-xs">
@@ -198,11 +237,41 @@ export default function Register() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
+                  <label htmlFor="national-id-number" className="block font-semibold text-slate-700 mb-1">National ID number</label>
+                  <input
+                    id="national-id-number"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={20}
+                    value={nationalIdNumber}
+                    onChange={(e) => setNationalIdNumber(e.target.value)}
+                    placeholder="14-digit ID number"
+                    required
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="phone" className="block font-semibold text-slate-700 mb-1">Phone number</label>
+                  <input
+                    id="phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+20 100 000 0000"
+                    required
+                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
                   <label className="block font-semibold text-slate-700 mb-1">Unit number</label>
                   <input
                     type="text"
                     value={unitNumber}
                     onChange={(e) => setUnitNumber(e.target.value)}
+                    required
                     placeholder="Enter unit number"
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   />
@@ -355,6 +424,7 @@ export default function Register() {
                 </div>
               </div>
             </form>
+            )}
           </div>
         </div>
 

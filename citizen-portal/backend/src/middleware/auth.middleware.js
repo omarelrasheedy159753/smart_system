@@ -24,6 +24,10 @@ export function authenticate(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Provider tokens use the same secret, so only accept citizen tokens here
+    if (decoded.role !== 'citizen') {
+      return next(new AppError('This area is for citizens only.', 403));
+    }
     req.user = decoded; // { id, email, role }
     next();
   } catch (err) {

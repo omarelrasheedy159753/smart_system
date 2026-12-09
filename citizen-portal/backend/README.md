@@ -96,6 +96,34 @@ items return `404`. Item IDs are positive PostgreSQL INTEGER values.
 | Repositories | Parameterized PostgreSQL queries | `auth.repository.js`, `menu.repository.js` |
 | Middleware | Verify JWT, attach `req.user`, and handle errors | `src/middleware/auth.middleware.js`, `error.middleware.js` |
 
+## Service booking requests
+
+Apply the additive booking migration before using the booking pages:
+
+```powershell
+npm run db:migrate:bookings
+```
+
+Citizens request an active provider offering with `POST /api/bookings`, supplying
+`provider_service_id`, an ISO `start_time` with timezone, a service `location`, and
+optional `notes`. The backend stores a pending request and a snapshot of the
+offering's starting rate. Appointment duration and final cost are agreed with the
+provider. The existing slot schema uses a provisional one-hour window internally.
+
+`GET /api/bookings` and `GET /api/bookings/:id` return the signed-in citizen's
+bookings. Citizens cancel pending or confirmed bookings using
+`PATCH /api/bookings/:id/status` with `{ "status": "cancelled" }`.
+
+Providers use the corresponding `/api/provider/bookings` endpoints. They can
+accept (`confirmed`) or decline (`rejected`) pending requests, start confirmed
+appointments (`in_progress`), and mark started work `completed`. Confirmed
+appointments can also be cancelled. Every endpoint checks ownership; concurrent
+updates are guarded and duplicate requests for the same time are rejected.
+
+The citizen booking list, provider incoming requests, request details, and
+appointment calendar read these records. Lists refresh on window focus and
+every 30 seconds, with a manual refresh action. Times are shown in Africa/Cairo.
+
 ## Automated testing
 
 ```powershell
@@ -162,6 +190,77 @@ stored hash differs from the password and successfully matches it with bcrypt.
 
 Actual Postman screenshots must be captured from a Postman run. Automated test
 results are recorded separately and are not presented as screenshots.
+
+## Private provider / employee chat
+
+Run `npm run db:migrate:direct-chat` for private conversations and read receipts.
+The employee portal migration command also includes this migration.
+
+In provider Team communication, selecting an employee opens their private chat.
+Employees use Messages in their portal. Channels and announcements keep their
+existing behavior. Messages are saved, unread counts refresh automatically,
+and the open chat refreshes every two seconds while its page is visible.
+
+Provider routes are under `/api/provider/team/direct-chats`; employee routes are
+under `/api/employee/chats`. Both expose `GET /`, `POST /`,
+`GET /:id/messages`, `POST /:id/messages`, and `POST /:id/read`.
+Provider chat creation accepts `employee_id`; employees always open their own
+provider conversation. Every operation verifies the participants.
+
+Message posting accepts `body` (1–4,000 characters) and optional
+`client_message_id` (UUID) for safe retries. A grey check means the server saved
+the message. Blue double checks appear after the recipient views it. Read
+requests accept `message_ids`; only incoming messages in the participant's
+conversation can be marked read. GET requests leave messages unread.
+
+The browser submits read receipts for incoming bubbles visible inside the open
+chat while the document is focused and visible. The backend preserves the first
+read timestamp. Message history is returned newest-first internally and shown
+in chronological order, with `limit` from 1 to 500 (default 100).
+
+`tests/integration/direct-chat.test.js` tests private access, read receipts,
+unread counts, persistence and duplicate-send protection against an isolated
+schema. Optional browser coverage uses `CHAT_BROWSER_DRIVER` (a Puppeteer module)
+and `CHAT_BROWSER_EXECUTABLE` to test both portals against the isolated API.
+
+## Employee accounts and assigned booking work
+
+Run `npm run db:migrate:employee-portal` to apply the additive employee directory,
+team work, and booking assignment migrations. It preserves existing records.
+
+Employee authentication uses `POST /api/employee/auth/login`,
+`GET /api/employee/auth/me`, and `POST /api/employee/auth/logout`. Login verifies
+the provider-created bcrypt password and issues an HTTP-only `employee_token`
+cookie. Employee middleware checks the account is still active on every request.
+
+`GET /api/employee/tasks` and `GET /api/employee/tasks/:id` return only the
+signed-in employee's assignments. `PATCH /api/employee/tasks/:id/status` accepts
+`status`, optional `progress` (0–100), and optional `employee_note` (4,000
+characters). The employee cannot change an assignee, title, booking, or provider.
+
+Provider task creation supports `booking_id` for an accepted booking, with one
+task per booking. Assignment validates active membership in the same provider.
+Task changes, slot assignment, and booking progress are committed together.
+Booking cancellation/completion also updates the linked task. Historical
+booking tasks are retained, while general tasks can still be deleted.
+
+## Admin notifications
+
+Run `npm run db:migrate:admin-notifications` from this backend directory to add
+the notification tables and transactional event triggers. The migration is
+idempotent and imports current pending registrations, unread citizen/provider
+messages to the city, and unresolved city reports. It preserves read history.
+
+The admin bell opens `/notifications`. The page and unread badge refresh every
+15 seconds while visible. Notifications are recorded for new pending citizen
+registrations, incoming citizen/provider messages, and city reports. Outgoing
+admin messages, private provider complaints, home reports and receipt updates
+do not create admin notifications. Opening a notification marks it read for
+that administrator only; message read receipts remain separate.
+
+Protected endpoints: `GET /api/admin/notifications?status=all|unread&page=1`,
+`GET /api/admin/notifications/unread`, `PATCH /api/admin/notifications/:id/read`,
+and `PATCH /api/admin/notifications/read-all`. Lists return 25 items per page.
 
 ## Submission commit message
 

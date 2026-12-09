@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import CitizenLayout from '../layouts/CitizenLayout';
 import { Search, Phone, MoreHorizontal, Paperclip, Smile, Send, ArrowRight, Edit3, Loader2 } from 'lucide-react';
 import { getConversations, getConversationMessages, sendChatMessage } from '../api/messagesApi';
 
@@ -152,7 +151,7 @@ export default function Messages() {
   const totalUnread = conversations.reduce((acc, c) => acc + (Number(c.unread_count) || 0), 0);
 
   return (
-    <CitizenLayout title="Messages">
+    <main className="min-h-screen bg-gray-50" aria-label="Messages">
       <div className="p-6 max-w-6xl mx-auto space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -355,6 +354,6 @@ export default function Messages() {
           </div>
         </div>
       </div>
-    </CitizenLayout>
+    </main>
   );
 }

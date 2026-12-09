@@ -1,5 +1,8 @@
-import React from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { AdminContext } from '../context/adminContext'
+import { getComplaints, getProviderThreads, logoutAdmin, getNotificationUnread, ADMIN_NOTIFICATIONS_CHANGED } from '../api/adminApi'
+import { startPortalReceiptSync } from '../../../shared/messageReceipts'
 import { 
   Building2, 
   LayoutDashboard, 
@@ -8,7 +11,7 @@ import {
   Calendar, 
   MapPin, 
   Bus, 
-  LifeBuoy, 
+  MessageSquare,
   User, 
   Search, 
   Bell, 
@@ -19,6 +22,68 @@ import {
 export default function AdminLayout({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const admin = useContext(AdminContext)
+  const [unread, setUnread] = useState(0)
+  const [notificationUnread, setNotificationUnread] = useState(null)
+  const name = admin?.full_name || 'Administrator'
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+  const today = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Cairo' }).format(new Date())
+
+  // Unread citizen + provider messages for the sidebar badge + active-tab delivery receipts
+  useEffect(() => {
+    let alive = true
+    const load = () => {
+      if (document.visibilityState !== 'visible') return
+      Promise.all([
+        getComplaints().then((d) => d.unread).catch(() => 0),
+        getProviderThreads().then((d) => d.unread).catch(() => 0),
+      ]).then(([citizens, providers]) => { if (alive) setUnread(citizens + providers) })
+    }
+    load()
+    const timer = setInterval(load, 15000)
+    const stopSync = startPortalReceiptSync('admin')
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      stopSync()
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    let revision = 0
+    async function load() {
+      if (document.visibilityState !== 'visible') return
+      const request = ++revision
+      try {
+        const data = await getNotificationUnread()
+        if (alive && request === revision) setNotificationUnread(data.unread)
+      } catch { /* Keep the last successful count and retry on the next poll. */ }
+    }
+    function changed(event) {
+      revision++
+      setNotificationUnread(event.detail.unread)
+    }
+    load()
+    const timer = setInterval(load, 15000)
+    window.addEventListener(ADMIN_NOTIFICATIONS_CHANGED, changed)
+    window.addEventListener('focus', load)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      alive = false
+      clearInterval(timer)
+      window.removeEventListener(ADMIN_NOTIFICATIONS_CHANGED, changed)
+      window.removeEventListener('focus', load)
+      document.removeEventListener('visibilitychange', load)
+    }
+  }, [])
+
+  async function logout() {
+    try { await logoutAdmin() } catch { /* the cookie is cleared server-side when reachable */ }
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="flex min-h-screen bg-[#f3f5f8] text-slate-800 font-sans">
@@ -139,22 +204,30 @@ export default function AdminLayout({ children }) {
           </NavLink>
 
           <NavLink
-            to="/support"
-            className={({ isActive }) =>
+            to="/messages/citizens"
+            className={() =>
               `flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-all ${
-                isActive || location.pathname.startsWith('/support')
+                location.pathname.startsWith('/messages')
                   ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-300 hover:bg-[#1a2c4e] hover:text-white'
               }`
             }
           >
             <div className="flex items-center space-x-2.5">
-              <LifeBuoy className="w-4 h-4" />
-              <span>Support</span>
+              <MessageSquare className="w-4 h-4" />
+              <span>Messages</span>
             </div>
-            <span className="bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-              8
-            </span>
+            {unread > 0 && (
+              <span className="bg-blue-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full" aria-label={`${unread} unread`}>
+                {unread}
+              </span>
+            )}
+          </NavLink>
+
+          <NavLink to="/notifications"
+            className={({ isActive }) => `flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-all ${isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:bg-[#1a2c4e] hover:text-white'}`}>
+            <span className="flex items-center gap-2.5"><Bell className="w-4 h-4" />Notifications</span>
+            {notificationUnread > 0 && <span className="rounded-full bg-blue-500 text-white px-1.5 text-[10px] font-bold">{notificationUnread > 99 ? '99+' : notificationUnread}</span>}
           </NavLink>
 
           <NavLink
@@ -204,25 +277,26 @@ export default function AdminLayout({ children }) {
 
           {/* Right Header Controls */}
           <div className="flex items-center space-x-5">
-            <span className="text-xs text-slate-500 font-medium">Monday, 02 Nov 2026</span>
+            <span className="text-xs text-slate-500 font-medium">{today}</span>
 
-            <button className="text-slate-400 hover:text-slate-600 relative p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+            <NavLink to="/notifications" aria-label={`Notifications${notificationUnread > 0 ? `, ${notificationUnread} unread` : ''}`} title="Notifications"
+              className="text-slate-400 hover:text-slate-600 relative p-1.5 rounded-full hover:bg-slate-100 transition-colors">
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-blue-500 rounded-full ring-2 ring-white"></span>
-            </button>
+              {notificationUnread > 0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 flex items-center justify-center text-[9px] font-bold text-white bg-blue-600 rounded-full ring-2 ring-white" aria-hidden="true">{notificationUnread > 99 ? '99+' : notificationUnread}</span>}
+            </NavLink>
 
             <div className="flex items-center space-x-2.5 pl-3 border-l border-slate-200">
               <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-semibold flex items-center justify-center text-xs">
-                AM
+                {initials}
               </div>
               <div className="text-left text-xs leading-tight hidden sm:block">
-                <p className="font-semibold text-slate-800">Alex Morgan</p>
-                <p className="text-[11px] text-slate-500">City administrator</p>
+                <p className="font-semibold text-slate-800">{name}</p>
+                <p className="text-[11px] text-slate-500">{admin?.email || 'City administrator'}</p>
               </div>
             </div>
 
             <button
-              onClick={() => navigate('/login')}
+              onClick={logout}
               className="flex items-center space-x-1 text-xs text-slate-500 hover:text-rose-600 font-medium pl-2"
             >
               <LogOut className="w-3.5 h-3.5" />

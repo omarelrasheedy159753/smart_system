@@ -9,16 +9,17 @@ const COOKIE_OPTIONS = {
 
 export async function register(req, res, next) {
   try {
-    const { full_name, email, password, unit_number } = req.body;
-    const { citizen, token } = await authService.registerCitizen({ full_name, email, password, unit_number });
-
-    res.cookie('token', token, COOKIE_OPTIONS);
+    const { full_name, email, password, unit_number, national_id_number, phone } = req.body || {};
+    // No login cookie: the account waits for the city administration to approve it
+    const citizen = await authService.registerCitizen(
+      { full_name, email, password, unit_number, national_id_number, phone },
+      req.file,
+    );
 
     res.status(201).json({
       success: true,
-      message: 'Account created successfully.',
+      message: 'Registration received. The city administration will review your national ID and residence details; we will e-mail you once your account is approved.',
       citizen,
-      token,
     });
   } catch (err) {
     next(err); // pass to error handler

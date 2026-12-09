@@ -53,6 +53,13 @@ for (const [name, req] of rejected) {
   });
 }
 
+test('rejects a provider token on citizen routes', () => {
+  const providerToken = jwt.sign({ id: 42, email: 'p@example.invalid', role: 'provider' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+  const result = run({ headers: { authorization: `Bearer ${providerToken}` } });
+  assert.equal(result.status, 403);
+  assert.equal(result.user, undefined);
+});
+
 for (const [name, req] of [
   ['Bearer token', { headers: { authorization: `Bearer ${valid}` } }],
   ['case-insensitive Bearer scheme', { headers: { authorization: `bearer ${valid}` } }],

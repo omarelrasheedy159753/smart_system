@@ -4,8 +4,6 @@ import * as repo from './messages.repository.js';
 
 // Get all conversations belonging to the authenticated citizen
 export async function getConversations(citizenId) {
-  // Ensure the citizen has welcome threads if new
-  await repo.seedDefaultConversationsForCitizen(citizenId);
   return await repo.findConversationsByCitizen(citizenId);
 }
 

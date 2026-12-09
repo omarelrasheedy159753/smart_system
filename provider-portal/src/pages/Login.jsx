@@ -1,16 +1,31 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Building2, Eye, EyeOff, ShieldCheck } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Building2, Eye, EyeOff, ShieldCheck, AlertCircle } from 'lucide-react'
+import { loginProvider } from '../api/authApi'
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [showPassword, setShowPassword] = useState(false)
-  const [email, setEmail] = useState('alex.morgan@harbortransit.co')
-  const [password, setPassword] = useState('••••••••••••')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    navigate('/dashboard')
+    setError('')
+    setSubmitting(true)
+    try {
+      await loginProvider({ email: email.trim(), password })
+      // Back to the page that asked for login, or the dashboard
+      const from = location.state?.from
+      navigate(from ? `${from.pathname}${from.search || ''}` : '/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -53,6 +68,13 @@ export default function Login() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {error && (
+              <div className="flex items-start gap-2 bg-rose-50 border border-rose-200 rounded-lg p-3 text-xs text-rose-700" role="alert">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">Work email</label>
               <input
@@ -72,6 +94,7 @@ export default function Login() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all pr-10"
                   required
                 />
@@ -97,10 +120,11 @@ export default function Login() {
 
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-colors shadow-sm flex items-center justify-center space-x-1.5"
+              disabled={submitting}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-colors shadow-sm flex items-center justify-center space-x-1.5"
             >
-              <span>Log in</span>
-              <span>→</span>
+              <span>{submitting ? 'Signing in...' : 'Log in'}</span>
+              {!submitting && <span>→</span>}
             </button>
 
             <div className="flex items-center space-x-2 pt-2 text-[11px] text-slate-400 justify-center">

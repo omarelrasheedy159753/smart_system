@@ -1,16 +1,30 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Building2, Lock, Eye, EyeOff, ShieldCheck, Users, Bus, MapPin } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Building2, Lock, Eye, EyeOff, ShieldCheck, Users, Bus, MapPin, Loader2 } from 'lucide-react'
+import { loginAdmin } from '../api/adminApi'
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [showPassword, setShowPassword] = useState(false)
-  const [email, setEmail] = useState('alex.morgan@brookfield.gov')
-  const [password, setPassword] = useState('••••••••••••')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    navigate('/dashboard')
+    if (loading) return
+    setLoading(true)
+    setError('')
+    try {
+      await loginAdmin(email.trim(), password)
+      const from = location.state?.from
+      navigate(typeof from === 'string' && from.startsWith('/') && from !== '/login' ? from : '/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setLoading(false)
+    }
   }
 
   return (
@@ -97,6 +111,8 @@ export default function Login() {
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">Email address</label>
               <input
                 type="email"
+                autoComplete="username"
+                placeholder="you@brookfield.gov"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
@@ -109,6 +125,7 @@ export default function Login() {
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all pr-10"
@@ -134,12 +151,16 @@ export default function Login() {
               </a>
             </div>
 
+            {error && <p role="alert" className="bg-rose-50 text-rose-700 rounded-lg p-3 text-xs">{error}</p>}
+
             <button
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-colors shadow-sm flex items-center justify-center space-x-1.5"
+              disabled={loading}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-colors shadow-sm flex items-center justify-center space-x-1.5"
             >
-              <span>Log in</span>
-              <span>→</span>
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+              <span>{loading ? 'Signing in...' : 'Log in'}</span>
+              {!loading && <span>→</span>}
             </button>
           </form>
         </div>

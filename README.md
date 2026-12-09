@@ -5,14 +5,16 @@ and employees, plus the citizen portal's authentication backend and middleware.
 
 | Component | Directory | Development command from the project root |
 | --- | --- | --- |
-| Citizen frontend | `citizen-portal/` | `npm run dev:citizen` |
+| Citizen frontend and backend | `citizen-portal/` | `npm run dev:citizen` |
 | Provider frontend | `provider-portal/` | `npm run dev:provider` |
 | Admin frontend | `admin-portal/` | `npm run dev:admin` |
 | Employee frontend | `employee-portal/` | `npm run dev:employee` |
-| Citizen backend | `citizen-portal/backend/` | `npm --prefix citizen-portal/backend run dev` |
+| Citizen backend separately | `citizen-portal/backend/` | `npm --prefix citizen-portal/backend run dev` |
 
 Install dependencies with `npm install` inside each component directory before
-running it. Configure the citizen backend's `.env` using its `.env.example`.
+running it. The citizen development command starts both its frontend and backend;
+install dependencies in both directories first. Configure the citizen backend's
+`.env` using its `.env.example`.
 See [the citizen backend documentation](citizen-portal/backend/README.md) for
 database setup, authentication routes, middleware, and tests.
 
@@ -27,6 +29,37 @@ npm --prefix citizen-portal/backend run test:integration
 The integration suite requires PostgreSQL and uses an isolated, rolled-back
 schema. The original root API can be started with `npm install` and `npm start`;
 its documentation follows.
+
+## Assign booking work to employees
+
+With the citizen backend configured, run:
+
+```powershell
+npm --prefix citizen-portal/backend run db:migrate:employee-portal
+npm run dev:employee
+```
+
+The employee portal is at `http://localhost:5177/login` and forwards API requests
+to the citizen backend on port 5000. `API_PROXY_TARGET` overrides that backend;
+the provider frontend's `VITE_EMPLOYEE_PORTAL_URL` overrides its employee login link.
+
+1. In the provider's Employee directory, add an active employee with an email and
+   initial password, or edit an existing employee to set a new password.
+2. Accept a citizen booking, open its request details, and choose **Assign to an
+   employee**. Alternatively, select the booking and assignee in **Create task**.
+3. The employee signs in with that account and sees the assignment in Overview
+   and My tasks. Starting or completing the work updates the provider board and
+   the citizen booking. Cancelling the booking cancels its task.
+
+Employees can see only their own assignments. Deactivating or removing an
+employee blocks existing sessions. Work notes and completed records are saved.
+
+In the employee portal's **Messages** page, search **All providers** and select
+one to start a private conversation. Providers receive conversations from their
+own team and other employees under **Employees / Team communication**. Only the
+employee and the selected provider can access the conversation and its read
+receipts. Run `npm --prefix citizen-portal/backend run db:migrate:direct-chat`
+when updating an existing database.
 
 ## Original Auth & User API
 
