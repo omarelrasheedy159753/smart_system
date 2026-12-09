@@ -25,7 +25,6 @@ export default function Register() {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [unitNumber, setUnitNumber] = useState('')
-  const [nationalIdNumber, setNationalIdNumber] = useState('')
   const [phone, setPhone] = useState('')
   const [nationalIdFile, setNationalIdFile] = useState(null)
   const [submitted, setSubmitted] = useState(null)
@@ -80,10 +79,6 @@ export default function Register() {
       return
     }
 
-    if (!/^\d{14}$/.test(nationalIdNumber.replace(/[\s-]/g, ''))) {
-      setError('Enter your 14-digit national ID number.')
-      return
-    }
     if (!unitNumber.trim()) {
       setError('Enter your unit number.')
       return
@@ -100,7 +95,6 @@ export default function Register() {
         email,
         password,
         unit_number: unitNumber.trim(),
-        national_id_number: nationalIdNumber.replace(/[\s-]/g, ''),
         phone: phone.trim(),
       }, nationalIdFile)
       setSubmitted({ email: data.citizen?.email || email, message: data.message })
@@ -237,20 +231,6 @@ export default function Register() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="national-id-number" className="block font-semibold text-slate-700 mb-1">National ID number</label>
-                  <input
-                    id="national-id-number"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={20}
-                    value={nationalIdNumber}
-                    onChange={(e) => setNationalIdNumber(e.target.value)}
-                    placeholder="14-digit ID number"
-                    required
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 font-mono focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                  />
-                </div>
-                <div>
                   <label htmlFor="phone" className="block font-semibold text-slate-700 mb-1">Phone number</label>
                   <input
                     id="phone"
@@ -262,9 +242,7 @@ export default function Register() {
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Unit number</label>
                   <input
@@ -276,9 +254,11 @@ export default function Register() {
                     className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
                   />
                 </div>
+              </div>
 
+              <div>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">National ID</label>
+                  <label className="block font-semibold text-slate-700 mb-1">National ID photo</label>
                   <input
                     type="file"
                     ref={fileInputRef}

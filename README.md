@@ -30,6 +30,16 @@ The integration suite requires PostgreSQL and uses an isolated, rolled-back
 schema. The original root API can be started with `npm install` and `npm start`;
 its documentation follows.
 
+## Database diagram
+
+Entity-relationship diagram of the Supabase/PostgreSQL database (34 tables).
+Click the image to open it at full size.
+
+[![Smart City database ERD](docs/smart_city_erd.png)](docs/smart_city_erd.png)
+
+Editable versions: [draw.io file](docs/smart_city_erd.drawio) (open it at
+app.diagrams.net) and [SVG](docs/smart_city_erd.svg).
+
 ## Assign booking work to employees
 
 With the citizen backend configured, run:

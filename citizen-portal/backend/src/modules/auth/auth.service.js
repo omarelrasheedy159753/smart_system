@@ -3,7 +3,6 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { AppError } from '../../middleware/error.middleware.js';
 import { detectType } from '../issue-images/issueImages.js';
-import { normalizeNationalId } from '../../utils/nationalId.js';
 import * as repo from './auth.repository.js';
 
 const SALT_ROUNDS = 12;
@@ -18,7 +17,6 @@ export async function registerCitizen(input, idFile) {
   const password = typeof input.password === 'string' ? input.password : '';
   const unit_number = str(input.unit_number);
   const phone = str(input.phone);
-  const national_id_number = normalizeNationalId(input.national_id_number);
 
   if (!full_name || !email || !password) {
     throw new AppError('Full name, email and password are required.', 400);
@@ -49,9 +47,6 @@ export async function registerCitizen(input, idFile) {
     throw new AppError('Password must contain at least one special character (e.g. %#!&$).', 400);
   }
 
-  if (!/^\d{14}$/.test(national_id_number)) {
-    throw new AppError('Enter your 14-digit national ID number.', 400);
-  }
   if (!unit_number || unit_number.length > 50) {
     throw new AppError('Enter your unit number (up to 50 characters).', 400);
   }
@@ -73,14 +68,11 @@ export async function registerCitizen(input, idFile) {
       ? 'A registration with this email is already waiting for approval.'
       : 'An account with this email already exists.', 409);
   }
-  if (await repo.nationalIdInUse(national_id_number)) {
-    throw new AppError('An account with this national ID number already exists or is waiting for approval.', 409);
-  }
 
   const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
 
   return repo.createPendingCitizen({
-    full_name, email, password_hash, unit_number, phone, national_id_number,
+    full_name, email, password_hash, unit_number, phone,
     replaceRejectedId: existing?.citizen_id ?? null,
   }, {
     buffer: idFile.buffer,
