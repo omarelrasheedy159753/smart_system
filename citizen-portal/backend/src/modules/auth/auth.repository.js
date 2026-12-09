@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, unlink } from 'node:fs/promises';
-import path from 'node:path';
 import pool from '../../config/db.js';
-import { uploadRoot } from '../issue-images/issueImages.js';
+import { saveFile, removeStored } from '../../utils/storage.js';
 
 export async function findCitizenByEmail(email) {
   const query = 'SELECT * FROM citizens WHERE email = $1';
@@ -30,9 +28,7 @@ export async function nationalIdInUse(nationalId) {
 // e-mail is replaced so the person can apply again.
 export async function createPendingCitizen(c, file) {
   const relative = `citizen-ids/${randomUUID()}.${file.ext}`;
-  const full = path.join(uploadRoot(), relative);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, file.buffer, { flag: 'wx' });
+  await saveFile(relative, file.buffer, file.mime);
 
   const client = await pool.connect();
   let oldFiles = [];
@@ -53,11 +49,11 @@ export async function createPendingCitizen(c, file) {
       VALUES ($1, 'national_id', 'single', $2, $3, $4, $5)`,
     [rows[0].citizen_id, relative, file.originalName, file.mime, file.buffer.length]);
     await client.query('COMMIT');
-    await Promise.all(oldFiles.map((p) => unlink(path.resolve(uploadRoot(), p)).catch(() => {})));
+    await removeStored(oldFiles);
     return rows[0];
   } catch (err) {
     await client.query('ROLLBACK');
-    await unlink(full).catch(() => {});
+    await removeStored([relative]);
     throw err;
   } finally {
     client.release();

@@ -1,19 +1,16 @@
 // modules/issue-images/issueImages.js — photos/files attached to citizen issue reports
 // Files are stored on disk with random names and only served through logged-in routes.
 import { randomUUID } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { mkdir, writeFile, unlink, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import multer from 'multer';
 import pool from '../../config/db.js';
 import { AppError } from '../../middleware/error.middleware.js';
+import { saveFile, openStored, removeStored } from '../../utils/storage.js';
+
+export { uploadRoot } from '../../utils/storage.js';
 
 export const MAX_FILES = 5;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-
-const DEFAULT_DIR = fileURLToPath(new URL('../../../uploads', import.meta.url));
-export const uploadRoot = () => path.resolve(process.env.UPLOAD_DIR || DEFAULT_DIR);
 
 const TYPES = {
   jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf',
@@ -60,18 +57,15 @@ export function checkFiles(files = []) {
   });
 }
 
-// Writes the files and records them in issue_images (inside the caller's transaction).
-// Returns the written paths so the caller can remove them if the transaction fails.
+// Saves the files and records them in issue_images (inside the caller's transaction).
+// Returns the saved file names so the caller can remove them if the transaction fails.
 export async function storeFiles(client, issueId, files) {
-  const dir = path.join(uploadRoot(), 'issues');
-  await mkdir(dir, { recursive: true });
   const written = [];
   try {
     for (const file of files) {
       const name = `issues/${randomUUID()}.${file.ext}`;
-      const full = path.join(uploadRoot(), name);
-      await writeFile(full, file.buffer, { flag: 'wx' });
-      written.push(full);
+      await saveFile(name, file.buffer, TYPES[file.ext]);
+      written.push(name);
       await client.query('INSERT INTO issue_images (issue_id, image_url) VALUES ($1, $2)', [issueId, name]);
     }
   } catch (err) {
@@ -81,9 +75,7 @@ export async function storeFiles(client, issueId, files) {
   return written;
 }
 
-export async function removeFiles(paths) {
-  await Promise.all(paths.map((p) => unlink(p).catch(() => {})));
-}
+export const removeFiles = removeStored;
 
 // SQL fragment: the issue's files as [{ image_id, kind }]; `alias` is the issues table alias
 export const imagesJson = (alias) => `COALESCE((
@@ -111,17 +103,15 @@ export function checkEvidence(files = []) {
   return checked;
 }
 
-// Writes the photos and records them in task_evidence (inside the caller's transaction).
-// Returns the written paths so the caller can remove them if the transaction fails.
+// Saves the photos and records them in task_evidence (inside the caller's transaction).
+// Returns the saved file names so the caller can remove them if the transaction fails.
 export async function storeEvidence(client, taskId, employeeId, files) {
-  await mkdir(path.join(uploadRoot(), 'evidence'), { recursive: true });
   const written = [];
   try {
     for (const file of files) {
       const name = `evidence/${randomUUID()}.${file.ext}`;
-      const full = path.join(uploadRoot(), name);
-      await writeFile(full, file.buffer, { flag: 'wx' });
-      written.push(full);
+      await saveFile(name, file.buffer, TYPES[file.ext]);
+      written.push(name);
       await client.query('INSERT INTO task_evidence (task_id, employee_id, file_url) VALUES ($1, $2, $3)', [taskId, employeeId, name]);
     }
   } catch (err) {
@@ -148,19 +138,17 @@ export async function sendEvidenceFile(res, taskId, evidenceIdValue) {
 
 async function streamStored(res, name, downloadName) {
   const ext = name && path.extname(name).slice(1);
-  const root = uploadRoot();
-  const full = name && path.resolve(root, name);
-  if (!full || !TYPES[ext] || !full.startsWith(root + path.sep)) throw new AppError('File not found.', 404);
-  let info;
-  try { info = await stat(full); } catch { throw new AppError('File not found.', 404); }
+  if (!name || !TYPES[ext]) throw new AppError('File not found.', 404);
+  const file = await openStored(name);
+  if (!file) throw new AppError('File not found.', 404);
   res.set({
     'Content-Type': TYPES[ext],
-    'Content-Length': info.size,
+    'Content-Length': file.size,
     'Content-Disposition': `inline; filename="${downloadName}.${ext}"`,
     'Cache-Control': 'private, max-age=3600',
     'X-Content-Type-Options': 'nosniff',
   });
   await new Promise((resolve, reject) => {
-    createReadStream(full).on('error', reject).on('end', resolve).pipe(res);
+    file.stream.on('error', reject).on('end', resolve).pipe(res);
   });
 }

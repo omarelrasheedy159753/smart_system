@@ -2,13 +2,11 @@
 // The city administration reviews new citizen sign-ups (national ID, unit, contact details)
 // and approves or rejects them. The citizen is e-mailed the decision.
 import { Router } from 'express';
-import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import pool from '../../config/db.js';
 import { AppError } from '../../middleware/error.middleware.js';
 import { authenticateAdmin } from '../../middleware/admin.middleware.js';
-import { uploadRoot } from '../issue-images/issueImages.js';
+import { openStored } from '../../utils/storage.js';
 import { birthDateFromNationalId, ageOn } from '../../utils/nationalId.js';
 import { sendApprovalEmail, sendRejectionEmail } from '../../utils/mailer.js';
 
@@ -100,19 +98,16 @@ router.get('/:id/document', async (req, res, next) => {
     const { rows } = await pool.query(`SELECT storage_path, mime_type FROM citizen_documents
       WHERE citizen_id = $1 AND document_type = 'national_id' ORDER BY document_id DESC LIMIT 1`, [citizenId(req.params.id)]);
     const doc = rows[0];
-    const root = uploadRoot();
-    const full = doc && path.resolve(root, doc.storage_path);
-    if (!full || !full.startsWith(root + path.sep)) throw new AppError('Document not found.', 404);
-    let info;
-    try { info = await stat(full); } catch { throw new AppError('Document not found.', 404); }
+    const file = doc && await openStored(doc.storage_path);
+    if (!file) throw new AppError('Document not found.', 404);
     res.set({
       'Content-Type': doc.mime_type,
-      'Content-Length': info.size,
-      'Content-Disposition': `inline; filename="national-id-${req.params.id}${path.extname(full)}"`,
+      'Content-Length': file.size,
+      'Content-Disposition': `inline; filename="national-id-${req.params.id}${path.extname(doc.storage_path)}"`,
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
     });
-    await new Promise((resolve, reject) => { createReadStream(full).on('error', reject).on('end', resolve).pipe(res); });
+    await new Promise((resolve, reject) => { file.stream.on('error', reject).on('end', resolve).pipe(res); });
   } catch (err) {
     next(err);
   }
