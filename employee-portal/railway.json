@@ -1,0 +1,11 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "buildCommand": "npm install --prefix employee-portal && npm run build --prefix employee-portal"
+  },
+  "deploy": {
+    "startCommand": "npm run preview --prefix employee-portal -- --host 0.0.0.0 --port $PORT",
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 5
+  }
+}
