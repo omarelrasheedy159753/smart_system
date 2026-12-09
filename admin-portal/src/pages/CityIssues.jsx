@@ -35,11 +35,11 @@ function MapFocus({ points, selected }) {
     else map.fitBounds(points, { padding: [30, 30], maxZoom: 15, animate: false })
   }, [points, map])
   useEffect(() => {
-    if (selected && hasPoint(selected)) map.setView([selected.latitude, selected.longitude], Math.max(map.getZoom(), 15))
+    if (selected && hasPoint(selected)) map.setView([selected.latitude, selected.longitude], Math.max(map.getZoom(), 15), { animate: false })
   }, [selected, map])
   // Stop any running fly/zoom animation before the map is removed (leaving the page mid-animation
   // otherwise crashes Leaflet with "Cannot read properties of undefined (reading '_leaflet_pos')")
-  useEffect(() => () => { map.stop() }, [map])
+  useEffect(() => () => { try { map.stop() } catch { /* map already torn down */ } }, [map])
   return null
 }
 
