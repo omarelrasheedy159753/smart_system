@@ -237,14 +237,6 @@ export default function CitizenApprovals() {
 
                 <div className="grid grid-cols-2 gap-4 text-xs">
                   <div>
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">NATIONAL ID NUMBER</span>
-                    <p className="font-mono font-medium text-slate-800">{active.national_id_number || '—'}</p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">DATE OF BIRTH (FROM ID)</span>
-                    <p className="font-medium text-slate-800">{active.birth_date ? `${fullDate(active.birth_date)} · ${active.age} years` : '—'}</p>
-                  </div>
-                  <div>
                     <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">UNIT NUMBER</span>
                     <p className="font-medium text-slate-800">{active.unit_number || '—'}</p>
                   </div>
@@ -263,11 +255,10 @@ export default function CitizenApprovals() {
                   <div className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50 space-y-2">
                     <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
                       <span className="flex items-center gap-1.5"><ShieldCheck className="w-4 h-4 text-blue-600" /> National ID card</span>
-                      <span className="text-[10px] text-slate-400 font-mono">{active.national_id_number}</span>
                     </div>
                     <DocumentPreview application={active} />
                     <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                      <Building className="w-3.5 h-3.5 text-emerald-600" /> Check that the name and number on the card match the application.
+                      <Building className="w-3.5 h-3.5 text-emerald-600" /> Check that the name on the card matches the application.
                     </p>
                   </div>
                 </div>

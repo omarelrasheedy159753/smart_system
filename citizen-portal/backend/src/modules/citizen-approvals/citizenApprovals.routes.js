@@ -7,7 +7,6 @@ import pool from '../../config/db.js';
 import { AppError } from '../../middleware/error.middleware.js';
 import { authenticateAdmin } from '../../middleware/admin.middleware.js';
 import { openStored } from '../../utils/storage.js';
-import { birthDateFromNationalId, ageOn } from '../../utils/nationalId.js';
 import { sendApprovalEmail, sendRejectionEmail } from '../../utils/mailer.js';
 
 const STATUSES = ['pending', 'approved', 'rejected'];
@@ -23,13 +22,11 @@ function citizenId(value) {
 }
 
 const SELECT = `
-  SELECT c.citizen_id, c.full_name, c.email, c.phone, c.unit_number, c.national_id_number,
+  SELECT c.citizen_id, c.full_name, c.email, c.phone, c.unit_number,
          c.account_status, c.created_at, c.reviewed_at, c.rejection_reason, c.decision_email_sent_at,
          a.full_name AS reviewed_by_name,
          doc.document_id, doc.original_filename AS document_name, doc.mime_type AS document_mime,
          doc.file_size_bytes AS document_size,
-         EXISTS (SELECT 1 FROM citizens o WHERE o.citizen_id <> c.citizen_id
-                   AND o.national_id_number = c.national_id_number AND o.account_status <> 'rejected') AS duplicate_national_id,
          EXISTS (SELECT 1 FROM citizens o WHERE o.citizen_id <> c.citizen_id
                    AND o.unit_number IS NOT NULL AND lower(o.unit_number) = lower(c.unit_number)
                    AND o.account_status = 'approved') AS unit_has_residents
@@ -42,24 +39,16 @@ const SELECT = `
 
 // Automatic checks shown to the reviewer; the admin still makes the decision
 function withChecks(row) {
-  const birthDate = birthDateFromNationalId(row.national_id_number || '');
-  const age = birthDate ? ageOn(birthDate) : null;
   const checks = [
-    { key: 'id_format', ok: !!birthDate,
-      label: birthDate ? 'National ID number is a valid 14-digit number with a real birth date.' : 'National ID number is not a valid 14-digit number / birth date.' },
-    { key: 'id_age', ok: age !== null && age >= 16,
-      label: age === null ? 'Age could not be read from the national ID.' : `Applicant is ${age} years old${age >= 16 ? '' : ' (under 16)'}.` },
-    { key: 'id_unique', ok: !row.duplicate_national_id,
-      label: row.duplicate_national_id ? 'Another account already uses this national ID number.' : 'No other account uses this national ID number.' },
     { key: 'id_document', ok: !!row.document_id,
-      label: row.document_id ? 'National ID scan uploaded — open it and compare the name and number.' : 'No national ID scan was uploaded.' },
+      label: row.document_id ? 'National ID scan uploaded — open it and compare the name.' : 'No national ID scan was uploaded.' },
     { key: 'unit', ok: !!row.unit_number,
       label: row.unit_number
         ? `Unit ${row.unit_number} provided${row.unit_has_residents ? ' (other approved residents already live in this unit)' : ''}.`
         : 'No unit number provided.' },
   ];
-  const { duplicate_national_id, unit_has_residents, ...rest } = row;
-  return { ...rest, birth_date: birthDate, age, checks, checks_passed: checks.every((c) => c.ok) };
+  const { unit_has_residents, ...rest } = row;
+  return { ...rest, checks, checks_passed: checks.every((c) => c.ok) };
 }
 
 async function findOne(id) {
