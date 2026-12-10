@@ -75,7 +75,7 @@ test('provider services API uses the existing services and provider_services tab
     `);
 
     await t.test('service details migration supports the normalized schema and can run twice', async () => {
-      const sql = await readFile(new URL('../../../../provider-portal/database/migrations/003_services_details.sql', import.meta.url), 'utf8');
+      const sql = await readFile(new URL('../../../provider-portal/database/migrations/003_services_details.sql', import.meta.url), 'utf8');
       // Keep the test's outer transaction in control of cleanup.
       const migration = sql.replace(/^\s*(?:BEGIN|COMMIT);\s*$/gm, '');
       await client.query(migration);

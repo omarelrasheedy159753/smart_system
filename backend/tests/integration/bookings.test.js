@@ -58,7 +58,7 @@ test('citizen booking requests and provider management use real PostgreSQL recor
       INSERT INTO services (service_name, description, category) VALUES ('Electrical repair', 'Electrical maintenance and repair.', 'Utilities');
       INSERT INTO provider_services (provider_id, service_id, price, status) VALUES (1, 1, 42, 'active'), (2, 1, 80, 'active');
     `);
-    const sql = await readFile(new URL('../../../../provider-portal/database/migrations/009_service_bookings.sql', import.meta.url), 'utf8');
+    const sql = await readFile(new URL('../../../provider-portal/database/migrations/009_service_bookings.sql', import.meta.url), 'utf8');
     await setup.query(sql);
     await setup.query(sql);
 

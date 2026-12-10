@@ -54,7 +54,7 @@ test('provider assignment, employee login and booking progress stay connected', 
       INSERT INTO provider_services VALUES (1,1,1,50,'active'),(2,2,1,60,'active');
     `);
     for (const migration of ['009_service_bookings.sql','010_provider_employees.sql','011_employee_work.sql','012_employee_portal.sql','012_employee_portal.sql','016_issue_assignments.sql']) {
-      await setup.query(await readFile(new URL(`../../../../provider-portal/database/migrations/${migration}`, import.meta.url),'utf8'));
+      await setup.query(await readFile(new URL(`../../../provider-portal/database/migrations/${migration}`, import.meta.url),'utf8'));
     }
     pool.connect = async () => {
       const client = await connect(); await client.query(`SET search_path TO "${schema}"`);

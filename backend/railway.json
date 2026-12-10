@@ -1,10 +1,10 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
-    "buildCommand": "npm install --prefix citizen-portal/backend"
+    "buildCommand": "npm install --prefix backend"
   },
   "deploy": {
-    "startCommand": "npm start --prefix citizen-portal/backend",
+    "startCommand": "npm start --prefix backend",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 5
   }

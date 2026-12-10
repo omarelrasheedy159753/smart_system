@@ -9,7 +9,7 @@ the registration name field is `full_name`.
 From the project root:
 
 ```powershell
-cd citizen-portal/backend
+cd backend
 npm install
 ```
 

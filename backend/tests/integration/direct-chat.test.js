@@ -32,7 +32,7 @@ test('private employee chat ownership, persistence and accurate read receipts', 
       INSERT INTO providers VALUES(1,'SmartTech Services','provider@example.invalid'),(2,'Other Provider','other-provider@example.invalid');
     `);
     for (const file of ['010_provider_employees.sql','011_employee_work.sql','013_employee_direct_chat.sql','013_employee_direct_chat.sql']) {
-      await setup.query(await readFile(new URL(`../../../../provider-portal/database/migrations/${file}`,import.meta.url),'utf8'));
+      await setup.query(await readFile(new URL(`../../../provider-portal/database/migrations/${file}`,import.meta.url),'utf8'));
     }
     const password = 'ChatTest@123';
     await setup.query(`INSERT INTO employees(employee_id,provider_id,full_name,email,password_hash,job_title,account_status)
@@ -123,7 +123,7 @@ test('private employee chat ownership, persistence and accurate read receipts', 
         const root=fileURLToPath(new URL(directory,import.meta.url));site.use(express.static(root));site.get('*',(req,res)=>res.sendFile(`${root}index.html`));
         const host=site.listen(0,'127.0.0.1');servers.push(host);await once(host,'listening');return `http://127.0.0.1:${host.address().port}`;
       }
-      const providerSite=await frontend('../../../../provider-portal/dist/');const employeeSite=await frontend('../../../../employee-portal/dist/');
+      const providerSite=await frontend('../../../provider-portal/dist/');const employeeSite=await frontend('../../../employee-portal/dist/');
       const browser=await puppeteer.launch({executablePath:process.env.CHAT_BROWSER_EXECUTABLE,pipe:true,headless:true,timeout:10000,args:['--no-sandbox','--disable-gpu']});
       try{
         const providerContext=await browser.createBrowserContext();await providerContext.setCookie({name:'provider_token',value:provider,url:providerSite,httpOnly:true});

@@ -43,7 +43,7 @@ test('persisted admin notifications follow real events and keep independent read
         (2, 'home', 'Private home report', 'Plumbing repair', 'open'),
         (3, 'city', 'Resolved city report', 'Already repaired', 'resolved');
     `);
-    const migration = await readFile(new URL('../../../../admin-portal/database/migrations/004_admin_notifications.sql', import.meta.url), 'utf8');
+    const migration = await readFile(new URL('../../../admin-portal/database/migrations/004_admin_notifications.sql', import.meta.url), 'utf8');
     await client.query(migration);
     await client.query(migration);
     pool.query = (...args) => client.query(...args);

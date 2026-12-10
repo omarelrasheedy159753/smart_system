@@ -23,7 +23,7 @@ test('authentication and menu API against isolated PostgreSQL tables', { timeout
     await client.query(`CREATE SCHEMA "${schema}"`);
     await client.query(`SET LOCAL search_path TO "${schema}"`);
     for (const migration of ['001_citizen_tables.sql', '003_menu_items.sql']) {
-      const sql = await readFile(new URL(`../../../database/migrations/${migration}`, import.meta.url), 'utf8');
+      const sql = await readFile(new URL(`../../../citizen-portal/database/migrations/${migration}`, import.meta.url), 'utf8');
       await client.query(sql);
     }
     // Route every repository query through the same isolated transaction.

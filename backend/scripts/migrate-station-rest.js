@@ -7,8 +7,8 @@ import * as repo from '../src/modules/provider-routes/providerRoutes.repository.
 import { generateTrips } from '../src/modules/provider-routes/providerRoutes.service.js';
 
 try {
-  await pool.query(await readFile(new URL('../../../provider-portal/database/migrations/017_station_rest_4_minutes.sql', import.meta.url), 'utf8'));
-  await pool.query(await readFile(new URL('../../../provider-portal/database/migrations/018_loop_departures_1_minute_gap.sql', import.meta.url), 'utf8'));
+  await pool.query(await readFile(new URL('../../provider-portal/database/migrations/017_station_rest_4_minutes.sql', import.meta.url), 'utf8'));
+  await pool.query(await readFile(new URL('../../provider-portal/database/migrations/018_loop_departures_1_minute_gap.sql', import.meta.url), 'utf8'));
   const { rows: routes } = await pool.query(`SELECT * FROM routes WHERE is_active AND frequency_minutes IS NOT NULL ORDER BY route_id`);
   for (const route of routes) {
     const busIds = (await repo.findRouteBuses(route.route_id)).filter((b) => b.status === 'available').map((b) => b.bus_id);

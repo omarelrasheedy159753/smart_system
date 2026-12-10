@@ -4,12 +4,12 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const portalDirectory = fileURLToPath(new URL('../', import.meta.url));
-const backendDirectory = fileURLToPath(new URL('../backend/', import.meta.url));
-const requireBackend = createRequire(new URL('../backend/package.json', import.meta.url));
+const backendDirectory = fileURLToPath(new URL('../../backend/', import.meta.url));
+const requireBackend = createRequire(new URL('../../backend/package.json', import.meta.url));
 const { parse } = requireBackend('dotenv');
 let backendEnv = {};
 try {
-  backendEnv = parse(await readFile(new URL('../backend/.env', import.meta.url)));
+  backendEnv = parse(await readFile(new URL('../../backend/.env', import.meta.url)));
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }

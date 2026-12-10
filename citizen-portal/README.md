@@ -9,7 +9,7 @@ Install both sets of dependencies from the project root:
 
 ```sh
 npm --prefix citizen-portal install
-npm --prefix citizen-portal/backend install
+npm --prefix backend install
 ```
 
 Configure `backend/.env` using `backend/.env.example`, and set up PostgreSQL as
@@ -38,8 +38,8 @@ Otherwise, configure your host to forward `/api` to the backend.
 ```sh
 npm --prefix citizen-portal test
 npm --prefix citizen-portal run build
-npm --prefix citizen-portal/backend test
-npm --prefix citizen-portal/backend run test:integration
+npm --prefix backend test
+npm --prefix backend run test:integration
 ```
 
 The backend integration suite requires PostgreSQL and rolls back its test data.

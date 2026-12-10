@@ -9,21 +9,21 @@ and employees, plus the citizen portal's authentication backend and middleware.
 | Provider frontend | `provider-portal/` | `npm run dev:provider` |
 | Admin frontend | `admin-portal/` | `npm run dev:admin` |
 | Employee frontend | `employee-portal/` | `npm run dev:employee` |
-| Citizen backend separately | `citizen-portal/backend/` | `npm --prefix citizen-portal/backend run dev` |
+| Shared backend (API for all portals) | `backend/` | `npm run dev:backend` |
 
 Install dependencies with `npm install` inside each component directory before
 running it. The citizen development command starts both its frontend and backend;
-install dependencies in both directories first. Configure the citizen backend's
+install dependencies in both directories first. Configure the backend's
 `.env` using its `.env.example`.
-See [the citizen backend documentation](citizen-portal/backend/README.md) for
+See [the shared backend documentation](backend/README.md) for
 database setup, authentication routes, middleware, and tests.
 
-Each frontend supports `npm run build` from its directory. Run the citizen
+Each frontend supports `npm run build` from its directory. Run the shared
 backend checks from the project root:
 
 ```sh
-npm --prefix citizen-portal/backend test
-npm --prefix citizen-portal/backend run test:integration
+npm --prefix backend test
+npm --prefix backend run test:integration
 ```
 
 The integration suite requires PostgreSQL and uses an isolated, rolled-back
@@ -45,7 +45,7 @@ app.diagrams.net) and [SVG](docs/smart_city_erd.svg).
 With the citizen backend configured, run:
 
 ```powershell
-npm --prefix citizen-portal/backend run db:migrate:employee-portal
+npm --prefix backend run db:migrate:employee-portal
 npm run dev:employee
 ```
 
@@ -68,7 +68,7 @@ In the employee portal's **Messages** page, search **All providers** and select
 one to start a private conversation. Providers receive conversations from their
 own team and other employees under **Employees / Team communication**. Only the
 employee and the selected provider can access the conversation and its read
-receipts. Run `npm --prefix citizen-portal/backend run db:migrate:direct-chat`
+receipts. Run `npm --prefix backend run db:migrate:direct-chat`
 when updating an existing database.
 
 ## Original Auth & User API
