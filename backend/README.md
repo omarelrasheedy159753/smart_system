@@ -88,13 +88,48 @@ items return `404`. Item IDs are positive PostgreSQL INTEGER values.
 
 ## Architecture
 
-| Layer | Responsibility | Files |
+The code is organised **by portal, then by feature**. Every feature folder has the same four layers:
+
+```
+src/
+  app.js, server.js          mounts the four portals, starts the server
+  config/db.js               PostgreSQL pool
+  citizen/                   citizen portal   (/api/...)
+    citizen.routes.js          mounts every citizen feature
+    middleware/                auth.middleware.js  (citizen login check)
+    auth/  menu/  messages/  services/  bookings/  complaints/  city-issues/  transportation/
+  provider/                  provider portal  (/api/provider/...)
+    provider.routes.js
+    middleware/                provider.middleware.js
+    auth/  services/  bookings/  employees/  tasks/  team/  issues/  notifications/
+    complaints/  buses/  routes/  trips/  depots/  admin-messages/
+  admin/                     admin portal     (/api/admin/...)
+    admin.routes.js
+    middleware/                admin.middleware.js
+    auth/  dashboard/  notifications/  complaints/  provider-messages/  citizen-approvals/
+    providers/  citizens/  bookings/  issues/  transport/
+  employee/                  employee portal  (/api/employee/...)
+    employee.routes.js
+    middleware/                employee.middleware.js
+    auth/  tasks/
+  shared/                    code used by more than one portal
+    middleware/                error.middleware.js, role.middleware.js
+    complaints/  bookings/  admin-provider-messages/   (service + repository used by several portals)
+    direct-chat/  issue-images/  receipts/
+    utils/                     http.js, storage.js, mailer.js, tripPlanner.js, ...
+```
+
+Inside one feature, for example `provider/buses/`:
+
+| Layer | File | Responsibility |
 | --- | --- | --- |
-| Routes | Endpoints and authentication attachment | `src/modules/auth/auth.routes.js`, `src/modules/menu/menu.routes.js` |
-| Controllers | Read requests and return HTTP responses | `auth.controller.js`, `menu.controller.js` |
-| Services | Validation, hashing, login logic, and menu rules | `auth.service.js`, `menu.service.js` |
-| Repositories | Parameterized PostgreSQL queries | `auth.repository.js`, `menu.repository.js` |
-| Middleware | Verify JWT, attach `req.user`, and handle errors | `src/middleware/auth.middleware.js`, `error.middleware.js` |
+| Routes | `providerBuses.routes.js` | URL paths, authentication middleware |
+| Controller | `providerBuses.controller.js` | Read the request, call the service, send the HTTP response |
+| Service | `providerBuses.service.js` | Validation and business rules |
+| Repository | `providerBuses.repository.js` | Parameterized PostgreSQL queries only |
+
+Features that serve two or three portals (bookings, complaints, admin–provider messages) keep their
+service and repository in `shared/`, and each portal has its own small `routes` file that mounts them.
 
 ## Service booking requests
 

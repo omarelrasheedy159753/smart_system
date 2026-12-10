@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { reportIssue, issueReference } from '../src/modules/city-issues/cityIssues.service.js';
+import { reportIssue, issueReference } from '../src/citizen/city-issues/cityIssues.service.js';
 
 const valid = {
   title: 'Pothole on Tahrir Street',

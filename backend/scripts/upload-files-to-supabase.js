@@ -6,7 +6,7 @@
 import 'dotenv/config';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { saveFile, uploadRoot, usingSupabase } from '../src/utils/storage.js';
+import { saveFile, uploadRoot, usingSupabase } from '../src/shared/utils/storage.js';
 
 const TYPES = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
 const BUCKETS = ['issues', 'evidence', 'citizen-ids'];

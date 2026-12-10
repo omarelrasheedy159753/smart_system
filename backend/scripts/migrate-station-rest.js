@@ -3,8 +3,8 @@
 // staggered loop (same steps the provider portal uses when a route is saved).
 import { readFile } from 'node:fs/promises';
 import pool from '../src/config/db.js';
-import * as repo from '../src/modules/provider-routes/providerRoutes.repository.js';
-import { generateTrips } from '../src/modules/provider-routes/providerRoutes.service.js';
+import * as repo from '../src/provider/routes/providerRoutes.repository.js';
+import { generateTrips } from '../src/provider/routes/providerRoutes.service.js';
 
 try {
   await pool.query(await readFile(new URL('../../provider-portal/database/migrations/017_station_rest_4_minutes.sql', import.meta.url), 'utf8'));

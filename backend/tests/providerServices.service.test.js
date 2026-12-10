@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jwt from 'jsonwebtoken';
-import { validateService } from '../src/modules/provider-services/providerServices.service.js';
-import { authenticateProvider } from '../src/middleware/provider.middleware.js';
+import { validateService } from '../src/provider/services/providerServices.service.js';
+import { authenticateProvider } from '../src/provider/middleware/provider.middleware.js';
 
 process.env.JWT_SECRET = 'provider-test-secret';
 

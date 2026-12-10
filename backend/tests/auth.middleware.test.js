@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import jwt from 'jsonwebtoken';
-import { authenticate } from '../src/middleware/auth.middleware.js';
-import { errorHandler } from '../src/middleware/error.middleware.js';
+import { authenticate } from '../src/citizen/middleware/auth.middleware.js';
+import { errorHandler } from '../src/shared/middleware/error.middleware.js';
 
 process.env.JWT_SECRET = 'middleware-test-secret';
 process.env.NODE_ENV = 'test';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateDepot } from '../src/modules/provider-depots/providerDepots.service.js';
+import { validateDepot } from '../src/provider/depots/providerDepots.service.js';
 
 const valid = { depot_name: '  Capital   Depot ', address: 'Near the CBD', lat: 30.0185, lng: 31.683, capacity: '20' };
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateBus, fleetCounts, busCode } from '../src/modules/provider-buses/providerBuses.service.js';
+import { validateBus, fleetCounts, busCode } from '../src/provider/buses/providerBuses.service.js';
 
 function fails(body, message, options) {
   assert.throws(() => validateBus(body, options), (err) => {

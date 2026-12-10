@@ -4,7 +4,7 @@ import test from 'node:test';
 import jwt from 'jsonwebtoken';
 import app from '../../src/app.js';
 import pool from '../../src/config/db.js';
-import { getDashboard } from '../../src/modules/admin-dashboard/adminDashboard.repository.js';
+import { getDashboard } from '../../src/admin/dashboard/adminDashboard.repository.js';
 
 process.env.JWT_SECRET = 'isolated-admin-dashboard-test-secret';
 const asOf = new Date('2026-11-27T22:30:00Z'); // 28 November, 00:30 Cairo

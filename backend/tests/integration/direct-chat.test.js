@@ -177,7 +177,7 @@ test('private employee chat ownership, persistence and accurate read receipts', 
       assert.equal(message.status,201);assert.equal(message.body.message.sender_role,'employee');
       const reply=await request('POST',`${providerBase}/${externalId}/messages`,{body:'We can help.'},otherProvider);
       assert.equal(reply.status,201);
-      const delivered=await import('../../src/modules/direct-chat/directChat.repository.js');
+      const delivered=await import('../../src/shared/direct-chat/directChat.repository.js');
       await delivered.markDelivered({role:'employee',providerId:1,employeeId:1});
       const history=await request('GET',`${employeeBase}/${externalId}/messages`,undefined,employee);
       assert.ok(history.body.messages.find(m=>m.message_id===reply.body.message.message_id).delivered_at);

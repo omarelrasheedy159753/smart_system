@@ -3,8 +3,8 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../../config/db.js';
-import { AppError } from '../../middleware/error.middleware.js';
-import { authenticateAdmin, ADMIN_COOKIE } from '../../middleware/admin.middleware.js';
+import { AppError } from '../../shared/middleware/error.middleware.js';
+import { authenticateAdmin, ADMIN_COOKIE } from '../middleware/admin.middleware.js';
 
 const COOKIE_BASE = { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' };
 const INVALID = 'Invalid email or password.';
@@ -28,7 +28,6 @@ router.post('/login', async (req, res, next) => {
       throw new AppError('Email and password are required.', 400);
     }
     const admin = await findAdmin('email', email.trim());
-    // Same message for unknown email, missing password and wrong password
     if (!admin || !admin.password_hash || !(await bcrypt.compare(password, admin.password_hash))) {
       throw new AppError(INVALID, 401);
     }

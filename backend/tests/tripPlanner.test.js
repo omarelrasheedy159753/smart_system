@@ -3,8 +3,8 @@ import test from 'node:test';
 import {
   tripMinutes, requiredBuses, parseTime, formatTime, planTrips, zonedTimeMs,
   localDate, addDays, dayOfWeek, stopOffsetsMinutes,
-} from '../src/utils/tripPlanner.js';
-import { validateSchedule, validateStops } from '../src/modules/provider-routes/providerRoutes.service.js';
+} from '../src/shared/utils/tripPlanner.js';
+import { validateSchedule, validateStops } from '../src/provider/routes/providerRoutes.service.js';
 
 const MIN = 60 * 1000;
 const TZ = 'Africa/Cairo';
