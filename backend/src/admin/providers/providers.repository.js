@@ -96,3 +96,38 @@ export async function countCompletedThisMonth(id) {
                 WHERE ps.provider_id = $1`, [id]);
   return rows[0].completed_this_month;
 }
+
+export async function findProviderByEmail(email) {
+  const { rows } = await pool.query(
+    `SELECT provider_id, organization_name, email
+     FROM providers
+     WHERE LOWER(email) = LOWER($1)
+     LIMIT 1`,
+    [email]
+  );
+
+  return rows[0] || null;
+}
+
+export async function createProvider({
+  organization_name,
+  email,
+  password_hash,
+}) {
+  const { rows } = await pool.query(
+    `INSERT INTO providers (
+       organization_name,
+       email,
+       password_hash
+     )
+     VALUES ($1, $2, $3)
+     RETURNING
+       provider_id,
+       organization_name,
+       email,
+       profile_settings`,
+    [organization_name, email, password_hash]
+  );
+
+  return rows[0];
+}

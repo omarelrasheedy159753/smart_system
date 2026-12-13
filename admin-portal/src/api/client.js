@@ -7,7 +7,6 @@ function requestError(message, status) {
   return error
 }
 
-// fetch wrapper: sends the login cookie, returns JSON, throws readable errors
 export async function apiRequest(path, options = {}, fallbackMessage = 'Request failed.') {
   const headers = options.body ? { 'Content-Type': 'application/json', ...options.headers } : options.headers
   let response

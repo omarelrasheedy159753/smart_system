@@ -1,6 +1,46 @@
-// admin/providers/providers.service.js — shapes provider statistics for the admin portal
+import bcrypt from 'bcryptjs';
 import { AppError } from '../../shared/middleware/error.middleware.js';
 import * as repo from './providers.repository.js';
+
+const SALT_ROUNDS = 12;
+
+export async function createProvider({
+  organization_name,
+  email,
+  password,
+}) {
+  const existing = await repo.findProviderByEmail(email);
+
+  if (existing) {
+    throw new AppError(
+      'A provider with this email already exists.',
+      409
+    );
+  }
+
+  const password_hash = await bcrypt.hash(password, SALT_ROUNDS);
+
+  try {
+    return await repo.createProvider({
+      organization_name,
+      email,
+      password_hash,
+    });
+  } catch (error) {
+    // Handle concurrent duplicate registrations
+    if (
+      error.code === '23505' &&
+      error.constraint === 'providers_email_key'
+    ) {
+      throw new AppError(
+        'A provider with this email already exists.',
+        409
+      );
+    }
+
+    throw error;
+  }
+}
 
 function shapeProvider(p) {
   const transport = p.routes > 0 || p.buses > 0;

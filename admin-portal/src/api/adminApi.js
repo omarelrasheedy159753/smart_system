@@ -22,7 +22,6 @@ async function updateNotifications(path) {
 export const markNotificationRead = (id) => updateNotifications(`/admin/notifications/${id}/read`)
 export const markAllNotificationsRead = () => updateNotifications('/admin/notifications/read-all')
 
-// ---------- auth ----------
 export async function loginAdmin(email, password) {
   const data = await apiRequest('/admin/auth/login', json('POST', { email, password }), 'Login failed.')
   return data.admin
@@ -84,7 +83,6 @@ export async function sendProviderMessage(providerId, messageText) {
   return data.message
 }
 
-// ---------- citizen sign-up approvals ----------
 export function getCitizenApplications(status = 'pending') {
   return apiRequest(`/admin/citizen-approvals?status=${encodeURIComponent(status)}`, { method: 'GET' }, 'Failed to load applications.')
 }
@@ -108,7 +106,6 @@ export const getBookingsData = () => apiRequest('/admin/data/bookings', { method
 export const getIssuesData = () => apiRequest('/admin/data/issues', { method: 'GET' }, 'Failed to load city issues.')
 export const getTransportData = () => apiRequest('/admin/data/transport', { method: 'GET' }, 'Failed to load transportation.')
 
-// Route geometry + live trips (same data as the citizen map, behind the admin login)
 export async function getTransitRoutes() {
   const data = await apiRequest('/admin/data/transit/routes', { method: 'GET' }, 'Failed to load routes.')
   return data.routes
@@ -117,4 +114,12 @@ export const getLiveTrips = () => apiRequest('/admin/data/transit/live', { metho
 
 export function resendDecisionEmail(citizenId) {
   return apiRequest(`/admin/citizen-approvals/${citizenId}/resend-email`, { method: 'POST' }, 'Failed to resend the e-mail.')
+}
+
+export function createProvider(providerData) {
+  return apiRequest(
+    '/admin/data/providers',
+    json('POST', providerData),
+    'Failed to create provider.'
+  );
 }

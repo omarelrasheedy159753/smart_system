@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import AdminLayout from '../layouts/AdminLayout'
 import Pager from '../components/Pager'
-import { Search, Download, ArrowUpRight, Star, Loader2, Briefcase, MessageSquare } from 'lucide-react'
+import AddProviderModal from '../components/AddProviderModal'
+import { Search, Download, ArrowUpRight, Star, Loader2, Briefcase, MessageSquare, Plus } from 'lucide-react'
 import { getProvidersData } from '../api/adminApi'
 import { initials, avatarColor, csvDownload, paginate } from '../utils/format'
 
@@ -16,6 +17,7 @@ export default function ProvidersDirectory() {
   const [category, setCategory] = useState('all')
   const [performance, setPerformance] = useState('all')
   const [page, setPage] = useState({ key: '', n: 1 })
+  const [addModalOpen, setAddModalOpen] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -50,6 +52,23 @@ export default function ProvidersDirectory() {
     ])
   }
 
+  async function handleProviderCreated() {
+    try {
+      const d = await getProvidersData()
+      setData(d)
+      setError('')
+
+      // Reset filters so the new provider is visible
+      setSearch('')
+      setTab('all')
+      setCategory('all')
+      setPerformance('all')
+      setPage({ key: '', n: 1 })
+    } catch (err) {
+      setError(`Provider created, but directory refresh failed: ${err.message}`)
+    }
+  }
+
   const tabs = [['all', 'All providers'], ['services', 'Home & city services'], ['transportation', 'Transportation']]
   const s = data?.summary
 
@@ -61,9 +80,23 @@ export default function ProvidersDirectory() {
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Service providers</h1>
             <p className="text-sm text-slate-500 mt-1">Monitor the local partners delivering services across your city.</p>
           </div>
-          <button disabled={!filtered.length} onClick={exportCsv} className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-2 shadow-sm self-start sm:self-auto disabled:opacity-50">
-            <Download className="w-3.5 h-3.5 text-slate-500" /> Export directory
-          </button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setAddModalOpen(true)}
+              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 shadow-sm"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Provider
+            </button>
+            <button
+              type="button"
+              disabled={!filtered.length}
+              onClick={exportCsv}
+              className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-2 shadow-sm disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5 text-slate-500" /> Export directory
+            </button>
+          </div>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -178,6 +211,13 @@ export default function ProvidersDirectory() {
           {data && <Pager page={{ ...paged, total: filtered.length, onChange: setPageN }} label="providers" />}
         </div>
       </div>
+
+      {addModalOpen && (
+        <AddProviderModal
+          onClose={() => setAddModalOpen(false)}
+          onCreated={handleProviderCreated}
+        />
+      )}
     </AdminLayout>
   )
 }
