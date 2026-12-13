@@ -8,9 +8,6 @@ router.post('/login', authController.login);
 
 router.post('/logout', authController.logout);
 
-router.post('/forgot-password', authController.requestResetPassword);
-router.post('/reset-password', authController.resetPassword);
-
 router.get('/profile', authController.getProfile);
 router.put('/profile', authController.editProfile);
 

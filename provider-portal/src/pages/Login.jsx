@@ -113,9 +113,6 @@ export default function Login() {
                 <input type="checkbox" defaultChecked className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5" />
                 <span>Remember me</span>
               </label>
-              <a href="#forgot" className="text-blue-600 font-semibold hover:underline">
-                Forgot password?
-              </a>
             </div>
 
             <button

@@ -90,8 +90,6 @@ http://localhost:3000
 | POST | /api/auth/register | Register a new citizen |
 | POST | /api/auth/login | Login |
 | POST | /api/auth/logout | Logout |
-| POST | /api/auth/forgot-password | Request password reset code |
-| POST | /api/auth/reset-password | Confirm password reset |
 
 ### Profile
 
@@ -131,20 +129,6 @@ POST /api/auth/login
 {
   "email": "citizen@smartcity.gov",
   "password": "Password123!"
-}
-
-### Forgot Password
-POST /api/auth/forgot-password
-{
-  "email": "citizen@smartcity.gov"
-}
-
-### Reset Password
-POST /api/auth/reset-password
-{
-  "email": "citizen@smartcity.gov",
-  "code": "123456",
-  "newPassword": "NewPass456!"
 }
 
 ### PUT (full update)

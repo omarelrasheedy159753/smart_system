@@ -28,8 +28,6 @@ app.get('/api/health', (req, res) => {
             'Register Account': 'POST /api/auth/register',
             'Login': 'POST /api/auth/login',
             'Logout': 'POST /api/auth/logout',
-            'Reset Password (Request)': 'POST /api/auth/forgot-password',
-            'Reset Password (Confirm)': 'POST /api/auth/reset-password',
             'View Profile': 'GET /api/auth/profile',
             'Edit Profile': 'PUT /api/auth/profile'
         }

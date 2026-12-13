@@ -146,9 +146,6 @@ export default function Login() {
                 <input type="checkbox" defaultChecked className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5" />
                 <span>Remember me</span>
               </label>
-              <a href="#reset" className="text-blue-600 font-semibold hover:underline">
-                Reset password
-              </a>
             </div>
 
             {error && <p role="alert" className="bg-rose-50 text-rose-700 rounded-lg p-3 text-xs">{error}</p>}

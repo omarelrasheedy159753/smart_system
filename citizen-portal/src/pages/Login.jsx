@@ -153,7 +153,7 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Remember + Forgot */}
+              {/* Remember */}
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
                   <input
@@ -164,9 +164,6 @@ export default function Login() {
                   />
                   Remember me
                 </label>
-                <Link to="/forgot-password" className="text-xs text-blue-500 hover:underline">
-                  Forgot Password?
-                </Link>
               </div>
 
               {/* Submit */}
