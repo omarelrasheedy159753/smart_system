@@ -1,209 +1,182 @@
-import React from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { CheckSquare, Clock, AlertTriangle, Users, FileText, Loader2 } from 'lucide-react'
 import ProviderLayout from '../layouts/ProviderLayout'
-import { 
-  FileText, 
-  Clock, 
-  Star, 
-  Users, 
-  ChevronDown, 
-  TrendingUp, 
-  CheckSquare, 
-  ArrowUpRight 
-} from 'lucide-react'
+import { getPerformance } from '../api/tasksApi'
+import { downloadCsv } from '../utils/taskFormat'
+
+const COMPLETION_TARGET = 90
+const ON_TIME_TARGET = 95
+
+const fmtPct = (v) => (v == null ? '—' : `${v}%`)
+const monthLabel = (m, style = 'long') => new Intl.DateTimeFormat('en-GB', { month: style, year: style === 'long' ? 'numeric' : undefined, timeZone: 'UTC' })
+  .format(new Date(`${m}-01T00:00:00Z`))
+
+function currentMonth() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit' }).format(new Date())
+}
+
+function lastMonths(count) {
+  const [y, m] = currentMonth().split('-').map(Number)
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - i, 1))
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+  })
+}
+
+function Change({ now, before, label }) {
+  if (now == null || before == null) return <p className="text-[11px] text-slate-400 mt-2">No data for {label} to compare</p>
+  const diff = Math.round((now - before) * 10) / 10
+  const up = diff >= 0
+  return <p className={`text-[11px] font-medium mt-2 ${up ? 'text-emerald-600' : 'text-rose-600'}`}>{up ? '↑' : '↓'} {Math.abs(diff)}% vs {label}</p>
+}
 
 export default function EmployeePerformance() {
-  const scorecard = [
-    { name: 'Daniel Brooks', role: 'Bus driver', tasks: '54 / 55', completion: '98.2%', onTime: '98.6%', rating: '4.9 / 5' },
-    { name: 'Priya Shah', role: 'Dispatcher', tasks: '61 / 64', completion: '95.3%', onTime: '97.1%', rating: '4.8 / 5' },
-    { name: 'Marcus Reed', role: 'Bus driver', tasks: '49 / 53', completion: '92.5%', onTime: '94.2%', rating: '4.7 / 5' },
-    { name: 'Sophie Turner', role: 'Fleet technician', tasks: '38 / 40', completion: '95.0%', onTime: '96.8%', rating: '4.8 / 5' },
-  ]
+  const months = useMemo(() => lastMonths(12), [])
+  const [month, setMonth] = useState(months[0])
+  const [loaded, setLoaded] = useState({ month: null, data: null, error: '' })
 
-  const barData = [
-    { month: 'May', val: 82, pct: '82%' },
-    { month: 'Jun', val: 86, pct: '86%' },
-    { month: 'Jul', val: 88, pct: '88%' },
-    { month: 'Aug', val: 90, pct: '90%' },
-    { month: 'Sep', val: 90, pct: '90%' },
-    { month: 'Oct', val: 94.2, pct: '94.2%', active: true },
-  ]
+  useEffect(() => {
+    let cancelled = false
+    getPerformance(month)
+      .then((data) => { if (!cancelled) setLoaded({ month, data, error: '' }) })
+      .catch((err) => { if (!cancelled) setLoaded({ month, data: null, error: err.message }) })
+    return () => { cancelled = true }
+  }, [month])
+
+  const data = loaded.month === month ? loaded.data : null
+  const error = loaded.month === month ? loaded.error : ''
+  const s = data?.summary
+  const prevLabel = monthLabel(months[months.indexOf(month) + 1] || month, 'long').split(' ')[0]
+
+  function report() {
+    downloadCsv(`performance-${month}.csv`, [
+      ['Month', monthLabel(month)],
+      ['Task completion', fmtPct(s.completion_rate)], ['On-time completion', fmtPct(s.on_time_rate)],
+      ['Open tasks', s.open_tasks], ['Overdue tasks', s.overdue_tasks], ['Team utilization', fmtPct(s.utilization)],
+      [],
+      ['Employee', 'Role', 'Tasks completed', 'Tasks due', 'Completion', 'On-time rate', 'Open tasks', 'Overdue'],
+      ...data.scorecard.map((e) => [e.full_name, e.job_title, e.completed, e.total, fmtPct(e.completion_rate), fmtPct(e.on_time_rate), e.open_tasks, e.overdue]),
+    ])
+  }
+
+  const maxBar = 100
+  const kpis = s ? [
+    { label: 'Task completion', value: fmtPct(s.completion_rate), icon: CheckSquare, extra: <Change now={s.completion_rate} before={s.previous_completion_rate} label={prevLabel} /> },
+    { label: 'On-time completion', value: fmtPct(s.on_time_rate), icon: Clock, extra: <Change now={s.on_time_rate} before={s.previous_on_time_rate} label={prevLabel} /> },
+    { label: 'Overdue tasks', value: s.overdue_tasks, icon: AlertTriangle, extra: <p className="text-[11px] text-slate-400 mt-2">{s.open_tasks} open tasks in total</p> },
+    { label: 'Team utilization', value: fmtPct(s.utilization), icon: Users, extra: <p className="text-[11px] text-slate-400 mt-2">{s.busy_employees} of {s.active_employees} active staff have open tasks</p> },
+  ] : []
 
   return (
     <ProviderLayout title="Performance" breadcrumb="Employees">
       <div className="space-y-6 max-w-7xl">
-        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Employee performance</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Understand team productivity, service quality and individual contribution.
-            </p>
+            <p className="text-xs text-slate-500 mt-1">Team productivity from the task board: what was due, what got done, and on time.</p>
           </div>
-          <div className="flex items-center space-x-2.5">
-            <div className="flex items-center space-x-2 bg-white border border-slate-200 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 shadow-2xs">
-              <span>October 2026</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-            </div>
-            <button className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs">
-              <FileText className="w-3.5 h-3.5" />
-              <span>Generate report</span>
+          <div className="flex items-center gap-3">
+            <select aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)} className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-700">
+              {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
+            </select>
+            <button disabled={!data} onClick={report} className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold">
+              <FileText className="w-3.5 h-3.5" /> Download report
             </button>
           </div>
         </div>
 
-        {/* 4 Stat Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-              <span className="font-medium">Task completion</span>
-              <CheckSquare className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">94.2%</div>
-            <div className="text-[11px] text-emerald-600 mt-1 font-medium">↑ 4.6% vs September</div>
+        {error && <p role="alert" className="bg-rose-50 text-rose-700 rounded-lg p-3 text-xs">{error}</p>}
+        {!data && !error && <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Loading performance...</p>}
+
+        {data && <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {kpis.map(({ label, value, icon: Icon, extra }) => (
+              <div key={label} className="bg-white border border-slate-200 rounded-xl p-4">
+                <div className="flex items-center justify-between text-xs text-slate-500"><span>{label}</span><Icon className="w-4 h-4 text-blue-600" /></div>
+                <p className="text-2xl font-bold text-slate-900 mt-2">{value}</p>
+                {extra}
+              </div>
+            ))}
           </div>
 
-          <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-              <span className="font-medium">On-time arrivals</span>
-              <Clock className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">96.4%</div>
-            <div className="text-[11px] text-emerald-600 mt-1 font-medium">↑ 2.1% vs September</div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-              <span className="font-medium">Avg. citizen rating</span>
-              <Star className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">4.8 / 5</div>
-            <div className="text-[11px] text-slate-400 mt-1">316 citizen reviews</div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs mb-2">
-              <span className="font-medium">Team utilization</span>
-              <Users className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-bold text-slate-900">87%</div>
-            <div className="text-[11px] text-slate-400 mt-1">Within target range: 80–90%</div>
-          </div>
-        </div>
-
-        {/* Middle Two Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Trend Bar Chart (2 cols) */}
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">Completion rate trend (%)</h3>
-              <span className="text-xs text-blue-600 font-semibold cursor-pointer">Last 6 months</span>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-bold text-slate-900">Completion rate trend (%)</h2>
+                <span className="text-xs text-blue-600">Last 6 months</span>
+              </div>
+              <div className="flex items-end gap-4 h-48 border-b border-slate-100">
+                {data.trend.map((t) => {
+                  const selected = t.month === month
+                  return (
+                    <div key={t.month} className="flex-1 flex flex-col items-center justify-end h-full gap-1" title={`${t.total} tasks due`}>
+                      <span className="text-[10px] font-semibold text-slate-500">{t.completion_rate ?? '—'}</span>
+                      <div className={`w-full max-w-14 rounded-t-md ${selected ? 'bg-blue-600' : 'bg-blue-200'}`}
+                        style={{ height: `${Math.max(t.completion_rate ?? 0, t.completion_rate == null ? 0 : 2) / maxBar * 85}%` }} />
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="flex gap-4 mt-2">
+                {data.trend.map((t) => <span key={t.month} className="flex-1 text-center text-[11px] text-slate-500">{monthLabel(t.month, 'short')}</span>)}
+              </div>
+              <p className="text-[11px] text-slate-400 mt-4">Target: {COMPLETION_TARGET}% · Months without tasks due show “—”.</p>
             </div>
 
-            {/* Custom Bar Chart Visual */}
-            <div className="h-44 pt-6 flex items-end justify-between gap-3 px-4 border-b border-slate-100">
-              {barData.map((item, idx) => (
-                <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
-                  <span className="text-[10px] font-bold text-slate-500 mb-1 opacity-90">{item.val}</span>
-                  <div
-                    className={`w-full max-w-[54px] rounded-t-md transition-all ${
-                      item.active ? 'bg-blue-600 shadow-sm' : 'bg-blue-200 hover:bg-blue-300'
-                    }`}
-                    style={{ height: `${(item.val / 100) * 120}px` }}
-                  ></div>
-                  <span className="text-[11px] font-semibold text-slate-500 mt-2">{item.month}</span>
+            <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
+              <h2 className="text-sm font-bold text-slate-900">Team goals</h2>
+              {[
+                ['On-time completion', s.on_time_rate, ON_TIME_TARGET],
+                ['Task completion', s.completion_rate, COMPLETION_TARGET],
+              ].map(([label, value, target]) => (
+                <div key={label}>
+                  <div className="flex justify-between text-xs mb-1.5">
+                    <span className="text-slate-700">{label}</span>
+                    <span className={`font-semibold ${value != null && value >= target ? 'text-emerald-600' : 'text-amber-600'}`}>{fmtPct(value)} / {target}%</span>
+                  </div>
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full ${value != null && value >= target ? 'bg-emerald-500' : 'bg-amber-400'}`} style={{ width: `${Math.min(100, value ?? 0)}%` }} />
+                  </div>
                 </div>
               ))}
-            </div>
-
-            <p className="text-[11px] text-slate-400 pt-1">
-              Target: 90% · Team exceeded target for the third consecutive month.
-            </p>
-          </div>
-
-          {/* Team Goals (1 col) */}
-          <div className="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-5">
-            <h3 className="text-sm font-bold text-slate-900">Team goals</h3>
-
-            <div className="space-y-4 text-xs">
-              <div>
-                <div className="flex justify-between font-semibold text-slate-800 mb-1.5">
-                  <span>On-time service</span>
-                  <span className="text-emerald-600 font-bold">96.4% / 95%</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-emerald-600 h-full rounded-full" style={{ width: '96.4%' }}></div>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between font-semibold text-slate-800 mb-1.5">
-                  <span>Safety training completion</span>
-                  <span className="text-emerald-600 font-bold">30 / 32 staff</span>
-                </div>
-                <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
-                  <div className="bg-emerald-600 h-full rounded-full" style={{ width: '93.7%' }}></div>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-blue-50/50 border border-blue-100 rounded-xl space-y-1">
-              <div className="text-xs font-bold text-slate-900">October performance report</div>
-              <div className="text-[11px] text-blue-600 font-semibold hover:underline cursor-pointer flex items-center space-x-1">
-                <span>Ready to download · PDF, 1.2 MB</span>
-                <span>→</span>
+              <div className="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                <p className="text-xs font-bold text-slate-900">{monthLabel(month)} report</p>
+                <button onClick={report} className="text-xs text-blue-600 mt-1">Download as CSV →</button>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Bottom Scorecard Table */}
-        <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Employee scorecard</h2>
-            <span className="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
-              View all 32 employees →
-            </span>
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between p-5">
+              <h2 className="text-sm font-bold text-slate-900">Employee scorecard</h2>
+              <Link to="/employees/directory" className="text-xs text-blue-600">View all {data.scorecard.length} employees →</Link>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead className="text-left text-slate-500 bg-slate-50 border-y border-slate-100">
+                  <tr>{['Employee', 'Role', 'Tasks completed', 'Completion', 'On-time rate', 'Open / overdue', ''].map((h) => <th key={h} className="px-5 py-3 font-medium">{h}</th>)}</tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.scorecard.map((e) => (
+                    <tr key={e.employee_id}>
+                      <td className="px-5 py-3 font-semibold text-slate-900">{e.full_name}{e.account_status !== 'active' && <span className="ml-1 text-[10px] text-slate-400">(inactive)</span>}</td>
+                      <td className="px-5 py-3 text-slate-600">{e.job_title}</td>
+                      <td className="px-5 py-3 text-slate-700">{e.completed} / {e.total}</td>
+                      <td className="px-5 py-3 text-slate-700">{fmtPct(e.completion_rate)}</td>
+                      <td className="px-5 py-3 text-slate-700">{fmtPct(e.on_time_rate)}</td>
+                      <td className={`px-5 py-3 ${e.overdue ? 'text-rose-600 font-semibold' : 'text-slate-500'}`}>{e.open_tasks} / {e.overdue}</td>
+                      <td className="px-5 py-3 text-right"><Link to={`/employees/${e.employee_id}`} className="text-blue-600">View →</Link></td>
+                    </tr>
+                  ))}
+                  {data.scorecard.length === 0 && <tr><td colSpan={7} className="px-5 py-6 text-center text-slate-400">No employees yet. <Link to="/employees/directory" className="text-blue-600">Add employees</Link> and assign tasks to see their performance.</td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <p className="px-5 py-3 text-[11px] text-slate-400 border-t border-slate-100">Based on tasks due in {monthLabel(month)} (or created then, when they have no due date) · on time = finished before its due time.</p>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-slate-50/70 border-b border-slate-100 text-slate-500 font-semibold">
-                  <th className="py-3 px-4 font-semibold">Employee</th>
-                  <th className="py-3 px-4 font-semibold">Role</th>
-                  <th className="py-3 px-4 font-semibold">Tasks completed</th>
-                  <th className="py-3 px-4 font-semibold">Completion</th>
-                  <th className="py-3 px-4 font-semibold">On-time rate</th>
-                  <th className="py-3 px-4 font-semibold">Rating</th>
-                  <th className="py-3 px-4 font-semibold text-right">Report</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {scorecard.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-3 px-4 font-bold text-slate-900">{item.name}</td>
-                    <td className="py-3 px-4 text-slate-600">{item.role}</td>
-                    <td className="py-3 px-4 font-medium text-slate-800">{item.tasks}</td>
-                    <td className="py-3 px-4 font-medium text-slate-800">{item.completion}</td>
-                    <td className="py-3 px-4 font-medium text-slate-800">{item.onTime}</td>
-                    <td className="py-3 px-4 font-semibold text-slate-900">{item.rating}</td>
-                    <td className="py-3 px-4 text-right">
-                      <span className="text-blue-600 hover:underline font-semibold cursor-pointer">
-                        View →
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="p-3 border-t border-slate-100 text-[11px] text-slate-400">
-            Updated 2 Nov 2026 at 08:00 · Performance based on completed work and verified feedback.
-          </div>
-        </div>
+        </>}
       </div>
     </ProviderLayout>
   )
 }
-

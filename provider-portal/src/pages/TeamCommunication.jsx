@@ -1,286 +1,205 @@
-import React, { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Loader2, MessageSquare, Pin, Plus, Search, Trash2, X } from 'lucide-react'
 import ProviderLayout from '../layouts/ProviderLayout'
-import { 
-  Megaphone, 
-  Search, 
-  Plus, 
-  Users, 
-  Paperclip, 
-  AtSign, 
-  Send, 
-  FileText, 
-  Pin, 
-  CheckCircle2, 
-  ArrowRight 
-} from 'lucide-react'
+import { getAnnouncements, createAnnouncement, pinAnnouncement, deleteAnnouncement } from '../api/teamApi'
+import { useEmployees } from '../hooks/useEmployees'
+import { employeeInitials, DUTY_STATUSES } from '../utils/employeeFormat'
+import DirectChat from '../components/DirectChat'
+import { directChatApi, getDirectChats, openDirectChat } from '../api/directChatApi'
+
+const TZ = 'Africa/Cairo'
+const shortDate = (v) => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(v))
+
+function AnnouncementForm({ onCreated, onCancel }) {
+  const [form, setForm] = useState({ title: '', body: '', pinned: false })
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  async function submit(e) {
+    e.preventDefault()
+    setSaving(true)
+    try { onCreated(await createAnnouncement(form)) } catch (err) { setError(err.message); setSaving(false) }
+  }
+  return (
+    <form onSubmit={submit} className="border border-slate-200 rounded-xl p-4 space-y-2">
+      <input autoFocus required minLength={2} maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Title" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+      <textarea required minLength={5} maxLength={4000} rows={3} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Announcement for the whole team" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+      <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={form.pinned} onChange={(e) => setForm({ ...form, pinned: e.target.checked })} /> Pin to top</label>
+      {error && <p className="text-[11px] text-rose-600">{error}</p>}
+      <div className="flex gap-2 justify-end">
+        <button type="button" onClick={onCancel} className="text-xs text-slate-500 px-2">Cancel</button>
+        <button disabled={saving} className="text-xs font-semibold bg-blue-600 text-white rounded-lg px-3 py-1.5 disabled:opacity-60">Post</button>
+      </div>
+    </form>
+  )
+}
 
 export default function TeamCommunication() {
-  const [activeChannel, setActiveChannel] = useState('operations')
-  const [inputText, setInputText] = useState('')
+  const { employees, counts, loading: employeesLoading, error: employeesError } = useEmployees()
+  const [announcements, setAnnouncements] = useState(null)
+  const [error, setError] = useState('')
+  const [employeeSearch, setEmployeeSearch] = useState('')
+  const [addingAnnouncement, setAddingAnnouncement] = useState(false)
+  const [directChat, setDirectChat] = useState(null)
+  const [directChats, setDirectChats] = useState([])
+  const [openingEmployee, setOpeningEmployee] = useState(null)
 
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: 'Priya Shah',
-      initials: 'PS',
-      time: '09:32',
-      text: "R-08 is running 12 minutes late due to Market Street roadworks. Marcus is aware; I'm updating the stop notices.",
-    },
-    {
-      id: 2,
-      sender: 'Alex Morgan',
-      initials: 'AM',
-      time: '09:35',
-      text: "Thanks, Priya. Please keep dispatch updated and let us know if the delay exceeds 15 minutes.",
-    },
-    {
-      id: 3,
-      sender: 'Sophie Turner',
-      initials: 'ST',
-      time: '09:38',
-      text: "BUS-105 has passed its inspection and is ready at Harbor depot if a replacement is needed.",
-      attachment: 'BUS-105-inspection.pdf · 320 KB',
-    },
-  ])
+  const loadDirectChats = useCallback(async () => {
+    try {
+      const list = await getDirectChats()
+      setDirectChats(list)
+      setDirectChat((current) => current ?? list[0] ?? null)
+    } catch (err) {
+      setError(err.message)
+    }
+  }, [])
 
-  const handleSend = (e) => {
-    e.preventDefault()
-    if (!inputText.trim()) return
-    setMessages([
-      ...messages,
-      {
-        id: Date.now(),
-        sender: 'Alex Morgan',
-        initials: 'AM',
-        time: 'Just now',
-        text: inputText,
-      },
-    ])
-    setInputText('')
+  useEffect(() => {
+    const initial = setTimeout(loadDirectChats, 0)
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') loadDirectChats() }, 5000)
+    window.addEventListener('focus', loadDirectChats)
+    return () => { clearTimeout(initial); clearInterval(timer); window.removeEventListener('focus', loadDirectChats) }
+  }, [loadDirectChats])
+
+  useEffect(() => {
+    getAnnouncements().then(setAnnouncements).catch((err) => setError(err.message))
+  }, [])
+
+  async function selectEmployee(employeeId) {
+    if (openingEmployee !== null) return
+    setOpeningEmployee(employeeId)
+    setError('')
+    try {
+      setDirectChat(await openDirectChat(employeeId))
+      await loadDirectChats()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setOpeningEmployee(null)
+    }
   }
+
+  async function togglePin(a) {
+    try {
+      const saved = await pinAnnouncement(a.announcement_id, !a.pinned)
+      setAnnouncements((list) => list.map((x) => (x.announcement_id === saved.announcement_id ? saved : x)).sort((x, y) => (y.pinned - x.pinned) || (new Date(y.created_at) - new Date(x.created_at))))
+    } catch (err) { setError(err.message) }
+  }
+
+  async function removeAnnouncement(a) {
+    if (!window.confirm(`Delete the announcement "${a.title}"?`)) return
+    try { await deleteAnnouncement(a.announcement_id); setAnnouncements((list) => list.filter((x) => x.announcement_id !== a.announcement_id)) } catch (err) { setError(err.message) }
+  }
+
+  const team = employees.filter((e) => e.account_status === 'active')
+  const searchQuery = employeeSearch.trim().toLowerCase()
+  const filteredTeam = searchQuery
+    ? team.filter((e) =>
+        [e.full_name, e.email, e.job_title, e.team, e.assignment].some((v) => v?.toLowerCase().includes(searchQuery))
+      )
+    : team
 
   return (
     <ProviderLayout title="Team communication" breadcrumb="Employees">
-      <div className="space-y-6 max-w-7xl">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Team communication</h1>
-            <p className="text-xs text-slate-500 mt-1">
-              Keep operations aligned with employee messages and team announcements.
-            </p>
-          </div>
-          <button className="flex items-center space-x-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-colors shadow-2xs">
-            <Megaphone className="w-3.5 h-3.5" />
-            <span>New announcement</span>
-          </button>
-        </div>
-
-        {/* 3 Columns Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-          {/* Left Column: Channels & DMs (1 col) */}
-          <div className="space-y-4">
-            {/* Channels Card */}
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-              <h3 className="text-xs font-bold text-slate-900">Channels</h3>
-
+      <div className="max-w-7xl space-y-4">
+        {(error || employeesError) && <p role="alert" className="flex items-center justify-between bg-rose-50 text-rose-700 rounded-lg p-3 text-xs">{error || employeesError}<button onClick={() => setError('')} aria-label="Dismiss"><X size={14} /></button></p>}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Team */}
+          <div className="lg:col-span-3">
+            <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-slate-900">Team</h2>
+              <p className="text-[11px] text-slate-400">Select an employee to start a private chat.</p>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="text"
-                  placeholder="Find a channel"
-                  className="w-full pl-8 pr-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  type="search"
+                  aria-label="Search employees"
+                  value={employeeSearch}
+                  onChange={(e) => setEmployeeSearch(e.target.value)}
+                  placeholder="Search employees..."
+                  className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
-
-              <div className="space-y-1 text-xs">
-                <button
-                  onClick={() => setActiveChannel('operations')}
-                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg font-medium transition-colors ${
-                    activeChannel === 'operations' ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <span># operations</span>
-                  <span className="bg-blue-200/70 text-blue-800 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-                    8
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => setActiveChannel('drivers')}
-                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg font-medium transition-colors ${
-                    activeChannel === 'drivers' ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <span># drivers</span>
-                  <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-                    3
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => setActiveChannel('fleet-maintenance')}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg font-medium text-slate-600 hover:bg-slate-50 transition-colors"
-                >
-                  <span># fleet-maintenance</span>
-                </button>
-
-                <button
-                  onClick={() => setActiveChannel('service-updates')}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg font-medium text-slate-600 hover:bg-slate-50 transition-colors"
-                >
-                  <span># service-updates</span>
-                </button>
-
-                <button className="w-full text-left px-2.5 py-1.5 text-blue-600 hover:underline font-semibold text-[11px] flex items-center space-x-1 pt-1">
-                  <span>+ Create channel</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Direct Messages Card */}
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-3">
-              <h3 className="text-xs font-bold text-slate-900">Direct messages</h3>
-
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center space-x-2.5 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer">
-                  <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-[10px]">
-                    PS
-                  </div>
-                  <span className="font-semibold text-slate-800">Priya Shah</span>
-                </div>
-
-                <div className="flex items-center space-x-2.5 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer">
-                  <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px]">
-                    DB
-                  </div>
-                  <span className="font-semibold text-slate-800">Daniel Brooks</span>
-                </div>
-
-                <div className="flex items-center space-x-2.5 p-1.5 hover:bg-slate-50 rounded-lg cursor-pointer">
-                  <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px]">
-                    ST
-                  </div>
-                  <span className="font-semibold text-slate-800">Sophie Turner</span>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 flex items-center space-x-1.5 text-[11px] text-emerald-600 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span>26 employees on duty</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Center Column: Channel Chat Box (2 cols) */}
-          <div className="lg:col-span-2 bg-white rounded-xl border border-slate-200/90 shadow-2xs flex flex-col min-h-[560px]">
-            {/* Chat header */}
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900"># operations</h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">32 members · Daily dispatch and coordination</p>
-              </div>
-              <Users className="w-4 h-4 text-slate-400" />
-            </div>
-
-            {/* Chat history */}
-            <div className="flex-1 p-5 space-y-4 overflow-y-auto">
-              <div className="text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Monday, 2 November 2026
-                </span>
-              </div>
-
-              {messages.map((m) => (
-                <div key={m.id} className="flex items-start space-x-3 text-xs">
-                  <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs shrink-0 mt-0.5">
-                    {m.initials}
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900">{m.sender}</span>
-                      <span className="text-[10px] text-slate-400">{m.time}</span>
+              <div className="space-y-2 max-h-96 overflow-y-auto">
+                {employeesLoading ? (
+                  <p className="flex items-center gap-2 text-xs text-slate-400 py-2"><Loader2 size={14} className="animate-spin" /> Loading team...</p>
+                ) : filteredTeam.map((e) => (
+                  <button key={e.employee_id} type="button" disabled={openingEmployee !== null} onClick={() => selectEmployee(e.employee_id)} aria-pressed={directChat?.employee_id === e.employee_id} className={`w-full flex items-center gap-2.5 text-sm text-left rounded-lg p-2 disabled:opacity-60 ${directChat?.employee_id === e.employee_id ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-50'}`}>
+                    <span className="relative w-8 h-8 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center justify-center flex-shrink-0">
+                      {employeeInitials(e.full_name)}
+                      <span className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${e.duty_status === 'on_duty' ? 'bg-emerald-500' : e.duty_status === 'on_leave' ? 'bg-amber-400' : 'bg-slate-300'}`} title={DUTY_STATUSES[e.duty_status]} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate">{e.full_name}</span>
+                      {e.job_title && <span className="block text-[10px] text-slate-400 truncate">{e.job_title}</span>}
                     </div>
-                    <p className="text-slate-700 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                      {m.text}
-                    </p>
-                    {m.attachment && (
-                      <div className="p-2.5 bg-slate-100 rounded-lg border border-slate-200 flex items-center space-x-2 max-w-sm mt-1">
-                        <FileText className="w-4 h-4 text-blue-600" />
-                        <span className="text-xs font-semibold text-slate-800">{m.attachment}</span>
-                      </div>
-                    )}
-                  </div>
+                    {openingEmployee === e.employee_id ? <Loader2 size={13} className="animate-spin" /> : directChats.find((chat) => chat.employee_id === e.employee_id)?.unread_count > 0 && <span aria-label="Unread messages" className="min-w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center px-1">{directChats.find((chat) => chat.employee_id === e.employee_id).unread_count}</span>}
+                  </button>
+                ))}
+                {!employeesLoading && team.length === 0 && <p className="text-xs text-slate-400">No active employees. <Link to="/employees/directory" className="text-blue-600">Add employees</Link>.</p>}
+                {!employeesLoading && team.length > 0 && filteredTeam.length === 0 && <p className="text-xs text-slate-400">No employees match "{employeeSearch.trim()}".</p>}
+              </div>
+              {directChats.some((chat) => chat.employee_provider_id !== chat.provider_id) && (
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <h3 className="text-xs font-bold text-slate-900">Other employee conversations</h3>
+                  {directChats.filter((chat) => chat.employee_provider_id !== chat.provider_id).map((chat) => (
+                    <button key={chat.chat_id} type="button" onClick={() => setDirectChat(chat)} aria-pressed={directChat?.chat_id === chat.chat_id} className={`w-full flex items-center gap-2 p-2 rounded-lg text-left ${directChat?.chat_id === chat.chat_id ? 'bg-blue-50' : 'hover:bg-slate-50'}`}>
+                      <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-slate-800 truncate">{chat.employee_name}</span><span className="block text-[11px] text-slate-400 truncate">{chat.last_message || 'Start a conversation'}</span></span>
+                      {chat.unread_count > 0 && <span aria-label="Unread messages" className="rounded-full bg-blue-600 text-white text-[10px] px-1.5 py-0.5">{chat.unread_count}</span>}
+                    </button>
+                  ))}
                 </div>
-              ))}
+              )}
+              <p className="flex items-center gap-2 text-xs text-emerald-600 font-medium pt-2 border-t border-slate-100">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" /> {counts?.on_duty ?? 0} employee{counts?.on_duty === 1 ? '' : 's'} on duty
+              </p>
             </div>
-
-            {/* Input bar */}
-            <form onSubmit={handleSend} className="p-3 border-t border-slate-100 flex items-center space-x-2">
-              <button type="button" className="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
-                <Paperclip className="w-4 h-4" />
-              </button>
-              <button type="button" className="p-2 text-slate-400 hover:text-slate-600 rounded-lg">
-                <AtSign className="w-4 h-4" />
-              </button>
-              <input
-                type="text"
-                placeholder="Message #operations..."
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                className="flex-1 px-3 py-2 border border-slate-200 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              />
-              <button
-                type="submit"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 shadow-2xs"
-              >
-                <span>Send</span>
-                <Send className="w-3.5 h-3.5" />
-              </button>
-            </form>
           </div>
 
-          {/* Right Column: Announcements (1 col) */}
-          <div className="space-y-4">
-            <div className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs space-y-4">
-              <h3 className="text-xs font-bold text-slate-900">Announcements</h3>
-
-              {/* Card 1 */}
-              <div className="p-3.5 border border-slate-200 rounded-xl space-y-2.5 text-xs">
-                <span className="inline-flex items-center space-x-1 px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-[10px] font-bold">
-                  <Pin className="w-3 h-3" />
-                  <span>Pinned</span>
-                </span>
-                <h4 className="font-bold text-slate-900 text-xs leading-snug">November safety briefing</h4>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  All drivers: join the mandatory safety refresher on 4 Nov at 07:00 AM in the Harbor depot training room.
-                </p>
-                <div className="pt-1 flex items-center justify-between text-[10px] text-slate-400">
-                  <span>Alex Morgan · 1 Nov 2026</span>
-                  <span className="font-semibold text-slate-600">28 / 32 acknowledged</span>
+          {/* Direct Chat */}
+          <div className="lg:col-span-6 space-y-2">
+            {directChat ? (
+              <>
+                <div className="flex justify-end items-center px-1 text-[11px]">
+                  {directChat.employee_provider_id === directChat.provider_id && <Link to={`/employees/${directChat.employee_id}`} className="text-slate-500 hover:text-blue-600">Employee details →</Link>}
                 </div>
-                <button className="w-full py-1.5 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg font-semibold text-xs mt-1">
-                  View announcement
-                </button>
+                <DirectChat key={directChat.chat_id} chatId={directChat.chat_id} api={directChatApi} role="provider" onUpdated={loadDirectChats} />
+              </>
+            ) : (
+              <div className="bg-white border border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center gap-2 text-center p-12 h-[calc(100vh-11rem)] min-h-[28rem]">
+                <MessageSquare className="w-7 h-7 text-slate-300" />
+                <p className="text-sm font-semibold text-slate-700">No conversation selected</p>
+                <p className="text-xs text-slate-400">Select an employee from the Team list to start a private chat.</p>
               </div>
+            )}
+          </div>
 
-              {/* Card 2 */}
-              <div className="p-3.5 border border-slate-200 rounded-xl space-y-2 text-xs">
-                <h4 className="font-bold text-slate-900 text-xs">Winter uniform collection</h4>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  New jackets are available at the depot office. Collect yours by Friday, 6 November.
-                </p>
-                <div className="text-[10px] text-slate-400">Emma Wilson · 31 Oct 2026</div>
-                <div className="pt-1 text-blue-600 font-semibold hover:underline cursor-pointer flex items-center space-x-1 text-xs">
-                  <span>Read announcement</span>
-                  <ArrowRight className="w-3 h-3" />
-                </div>
-              </div>
+          {/* Announcements */}
+          <div className="lg:col-span-3 bg-white border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">Announcements</h2>
+              {!addingAnnouncement && <button onClick={() => setAddingAnnouncement(true)} aria-label="New announcement" className="text-blue-600"><Plus size={16} /></button>}
             </div>
+            {addingAnnouncement && <AnnouncementForm onCancel={() => setAddingAnnouncement(false)} onCreated={(a) => { setAnnouncements((list) => [a, ...(list || [])].sort((x, y) => (y.pinned - x.pinned) || (new Date(y.created_at) - new Date(x.created_at)))); setAddingAnnouncement(false) }} />}
+            {!announcements && <Loader2 size={16} className="animate-spin text-slate-400" />}
+            {announcements?.length === 0 && !addingAnnouncement && <p className="text-xs text-slate-400">No announcements yet. Post one to reach the whole team.</p>}
+            {announcements?.map((a) => (
+              <div key={a.announcement_id} className="border border-slate-200 rounded-xl p-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  {a.pinned ? <span className="flex items-center gap-1 text-[10px] font-semibold text-blue-600 bg-blue-50 rounded px-2 py-0.5"><Pin size={11} /> Pinned</span> : <span />}
+                  <div className="flex gap-2 text-slate-400">
+                    <button onClick={() => togglePin(a)} aria-label={a.pinned ? 'Unpin' : 'Pin'} className="hover:text-blue-600"><Pin size={13} /></button>
+                    <button onClick={() => removeAnnouncement(a)} aria-label="Delete announcement" className="hover:text-rose-600"><Trash2 size={13} /></button>
+                  </div>
+                </div>
+                <p className="text-sm font-bold text-slate-900">{a.title}</p>
+                <p className="text-xs text-slate-600 whitespace-pre-wrap">{a.body}</p>
+                <p className="text-[11px] text-slate-400">{shortDate(a.created_at)}</p>
+              </div>
+            ))}
           </div>
         </div>
       </div>
     </ProviderLayout>
   )
 }
-

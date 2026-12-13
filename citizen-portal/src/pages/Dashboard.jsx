@@ -1,14 +1,20 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import CitizenLayout from '../layouts/CitizenLayout';
 import { Bus, AlertCircle, Calendar, ArrowRight, MapPin, Wrench, FileText } from 'lucide-react';
 import { getCurrentCitizen } from '../api/authApi';
+import { getRoutes } from '../api/transportationApi';
 
-const buses = [
-  { num: '24', color: 'bg-green-100 text-green-700', route: 'Riverside via City Hall', status: 'On time', statusColor: 'text-green-600', mins: '3 min' },
-  { num: '12', color: 'bg-blue-100 text-blue-700', route: 'Northside via Central Park', status: 'On time', statusColor: 'text-green-600', mins: '8 min' },
-  { num: '08', color: 'bg-amber-100 text-amber-700', route: 'University Express', status: '2 min delay', statusColor: 'text-amber-600', mins: '12 min' },
+// Tailwind-safe badge classes per route index (matches ROUTE_COLORS order)
+const BADGE_CLASSES = [
+  'bg-blue-100 text-blue-700',
+  'bg-red-100 text-red-700',
+  'bg-green-100 text-green-700',
+  'bg-amber-100 text-amber-700',
+  'bg-purple-100 text-purple-700',
+  'bg-pink-100 text-pink-700',
+  'bg-cyan-100 text-cyan-700',
 ];
+const badgeClass = (i) => BADGE_CLASSES[i % BADGE_CLASSES.length];
 
 const notifications = [
   { icon: Wrench, text: 'Your repair is confirmed', sub: 'ClearFlow Plumbing • Kitchen sink repair', time: '8:12 AM', color: 'text-green-500', bg: 'bg-green-50' },
@@ -16,8 +22,25 @@ const notifications = [
   { icon: Bus, text: 'Route 08: minor delays', sub: 'Expect 2-min delay on University Road', time: '8:20 AM', color: 'text-amber-500', bg: 'bg-amber-50' },
 ];
 
+// Extract the leading number from a route name, e.g. "Route 08" → "08"
+function routeNum(name = '', id = 0) {
+  const m = name.match(/\d+/);
+  return m ? m[0].padStart(2, '0') : String(id).padStart(2, '0');
+}
+
+// First stop → Last stop description
+function routeSpan(route) {
+  const stops = route.stops ?? [];
+  if (stops.length < 2) return route.route_name ?? '';
+  const first = stops[0]?.name ?? stops[0]?.stop_name ?? '';
+  const last = stops[stops.length - 1]?.name ?? stops[stops.length - 1]?.stop_name ?? '';
+  return `${first} → ${last}`;
+}
+
 export default function Dashboard() {
   const [citizenName, setCitizenName] = useState('Alex');
+  const [routes, setRoutes] = useState([]);
+  const [routesLoading, setRoutesLoading] = useState(true);
 
   useEffect(() => {
     async function loadCitizen() {
@@ -31,11 +54,22 @@ export default function Dashboard() {
         // Fallback to default
       }
     }
+    async function loadRoutes() {
+      try {
+        const data = await getRoutes();
+        setRoutes(Array.isArray(data) ? data : []);
+      } catch {
+        setRoutes([]);
+      } finally {
+        setRoutesLoading(false);
+      }
+    }
     loadCitizen();
+    loadRoutes();
   }, []);
 
   return (
-    <CitizenLayout title="Citizen Dashboard">
+    <main className="min-h-screen bg-gray-50" aria-label="Citizen Dashboard">
       <div className="p-6 max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-start justify-between">
@@ -82,28 +116,37 @@ export default function Dashboard() {
             {/* Buses near you */}
             <div className="bg-white border border-gray-100 rounded-xl shadow-sm p-4">
               <div className="flex items-center justify-between mb-1">
-                <h3 className="font-semibold text-gray-900 text-sm">Buses near you</h3>
+                <h3 className="font-semibold text-gray-900 text-sm">Routes in service</h3>
                 <Link to="/live-tracking" className="text-xs text-blue-500 hover:underline flex items-center gap-1">
                   Live tracking <ArrowRight size={11} />
                 </Link>
               </div>
               <p className="text-xs text-gray-400 mb-3 flex items-center gap-1">
-                <MapPin size={11} /> Central Station • 4 min walk from home
+                <MapPin size={11} /> Active city routes
               </p>
-              <table className="w-full text-xs">
-                <tbody className="divide-y divide-gray-50">
-                  {buses.map((b) => (
-                    <tr key={b.num}>
-                      <td className="py-2.5">
-                        <span className={`${b.color} font-bold rounded-md px-2 py-0.5 text-xs`}>{b.num}</span>
-                      </td>
-                      <td className="py-2.5 pl-3 text-gray-700 font-medium">{b.route}</td>
-                      <td className={`py-2.5 pl-3 font-medium ${b.statusColor}`}>{b.status}</td>
-                      <td className="py-2.5 pl-3 text-gray-500 text-right font-medium">{b.mins}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {routesLoading ? (
+                <p className="text-xs text-gray-400 py-2">Loading routes…</p>
+              ) : routes.length === 0 ? (
+                <p className="text-xs text-gray-400 py-2">No active routes found.</p>
+              ) : (
+                <table className="w-full text-xs">
+                  <tbody className="divide-y divide-gray-50">
+                    {routes.slice(0, 4).map((r, i) => (
+                      <tr key={r.route_id}>
+                        <td className="py-2.5">
+                          <span className={`${badgeClass(i)} font-bold rounded-md px-2 py-0.5 text-xs`}>
+                            {routeNum(r.route_name, r.route_id)}
+                          </span>
+                        </td>
+                        <td className="py-2.5 pl-3 text-gray-700 font-medium">{routeSpan(r)}</td>
+                        <td className="py-2.5 pl-3 text-right text-gray-400">
+                          {r.stops?.length ?? 0} stops
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </div>
 
             {/* Next booking */}
@@ -182,6 +225,6 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
-    </CitizenLayout>
+    </main>
   );
 }

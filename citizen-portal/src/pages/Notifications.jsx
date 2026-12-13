@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import CitizenLayout from '../layouts/CitizenLayout';
 import { CheckCheck, Wrench, FileText, Bus, Bell, ArrowRight, CheckCircle, Settings } from 'lucide-react';
 
 const tabs = ['All notifications', 'Unread (3)', 'Transportation', 'Reports', 'Bookings', 'City updates'];
@@ -64,7 +63,7 @@ export default function Notifications() {
   const [activeTab, setActiveTab] = useState(0);
 
   return (
-    <CitizenLayout title="Notifications">
+    <main className="min-h-screen bg-gray-50" aria-label="Notifications">
       <div className="p-6 max-w-5xl mx-auto space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -185,6 +184,6 @@ export default function Notifications() {
           </div>
         </div>
       </div>
-    </CitizenLayout>
+    </main>
   );
 }

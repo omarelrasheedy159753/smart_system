@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Building2, Shield, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
 import cityNightImg from '../assets/city-night.jpg';
 import { loginCitizen } from '../api/authApi';
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -25,7 +26,11 @@ export default function Login() {
     setLoading(true);
     try {
       await loginCitizen({ email, password });
-      navigate('/dashboard');
+      const from = location.state?.from;
+      const destination = from?.pathname?.startsWith('/') && !from.pathname.startsWith('//')
+        ? `${from.pathname}${from.search || ''}${from.hash || ''}`
+        : '/dashboard';
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');
     } finally {

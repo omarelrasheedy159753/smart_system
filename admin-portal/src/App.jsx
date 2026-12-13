@@ -1,5 +1,5 @@
 import React from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
@@ -12,9 +12,16 @@ import ServiceRequests from './pages/ServiceRequests'
 import CityIssues from './pages/CityIssues'
 import IssueDetail from './pages/IssueDetail'
 import Transportation from './pages/Transportation'
-import SupportInbox from './pages/SupportInbox'
-import TicketDetail from './pages/TicketDetail'
+import Messages from './pages/Messages'
+import Notifications from './pages/Notifications'
 import AdminProfile from './pages/AdminProfile'
+import ProtectedRoute from './components/ProtectedRoute'
+
+// Old complaint links (/support/:id) open the same thread under Messages
+function SupportRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/messages/citizens/${id}`} replace />
+}
 
 export default function App() {
   return (
@@ -22,9 +29,11 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
-        
+        <Route element={<ProtectedRoute />}>
+
         {/* Dashboard */}
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/notifications" element={<Notifications />} />
         
         {/* Citizens */}
         <Route path="/citizens" element={<CitizensDirectory />} />
@@ -45,12 +54,16 @@ export default function App() {
         {/* Transportation */}
         <Route path="/transportation" element={<Transportation />} />
         
-        {/* Support */}
-        <Route path="/support" element={<SupportInbox />} />
-        <Route path="/support/:id" element={<TicketDetail />} />
-        
+        {/* Messages: citizens + service providers */}
+        <Route path="/messages" element={<Navigate to="/messages/citizens" replace />} />
+        <Route path="/messages/:channel" element={<Messages />} />
+        <Route path="/messages/:channel/:id" element={<Messages />} />
+        <Route path="/support" element={<Navigate to="/messages/citizens" replace />} />
+        <Route path="/support/:id" element={<SupportRedirect />} />
+
         {/* Profile */}
         <Route path="/profile" element={<AdminProfile />} />
+        </Route>
 
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

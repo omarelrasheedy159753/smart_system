@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CitizenLayout from '../layouts/CitizenLayout';
 import { MapPin, Camera, CheckCircle, LogOut, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { getCurrentCitizen, logoutCitizen } from '../api/authApi';
 
@@ -46,7 +45,7 @@ export default function ProfileSettings() {
   const firstName = nameParts[0] || 'Alex';
   const lastName = nameParts.slice(1).join(' ') || 'Morgan';
   return (
-    <CitizenLayout title="Profile & Settings">
+    <main className="min-h-screen bg-gray-50" aria-label="Profile & Settings">
       <div className="p-6 max-w-5xl mx-auto space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -200,6 +199,6 @@ export default function ProfileSettings() {
           </div>
         </div>
       </div>
-    </CitizenLayout>
+    </main>
   );
 }
