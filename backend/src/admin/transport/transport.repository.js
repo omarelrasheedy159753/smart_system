@@ -15,11 +15,11 @@ export async function listRoutesOverview() {
       JOIN providers p ON p.provider_id = r.provider_id
       LEFT JOIN depots d ON d.depot_id = r.depot_id
       LEFT JOIN LATERAL (
-        SELECT count(*) FILTER (WHERE ro.trip_type = 'passenger')::int AS trips_today,
-               count(*) FILTER (WHERE ro.trip_type = 'passenger' AND ro.date_time_end < NOW())::int AS trips_done,
+        SELECT count(*) FILTER (WHERE ro.trip_type = 'passenger' AND ro.status <> 'cancelled')::int AS trips_today,
+               count(*) FILTER (WHERE ro.trip_type = 'passenger' AND ro.status <> 'cancelled' AND ro.date_time_end < NOW())::int AS trips_done,
                count(*) FILTER (WHERE ro.status = 'delayed')::int AS delayed_today,
-               count(*) FILTER (WHERE ro.date_time_start <= NOW() AND ro.date_time_end > NOW())::int AS running_now,
-               min(ro.date_time_start) FILTER (WHERE ro.trip_type = 'passenger' AND ro.date_time_start > NOW()) AS next_departure
+               count(*) FILTER (WHERE ro.status <> 'cancelled' AND ro.date_time_start <= NOW() AND ro.date_time_end > NOW())::int AS running_now,
+               min(ro.date_time_start) FILTER (WHERE ro.trip_type = 'passenger' AND ro.status <> 'cancelled' AND ro.date_time_start > NOW()) AS next_departure
         FROM rounds ro
         WHERE ro.route_id = r.route_id
           AND (ro.date_time_start AT TIME ZONE '${TZ}')::date = (NOW() AT TIME ZONE '${TZ}')::date
@@ -32,7 +32,7 @@ export async function getFleetSummary() {
   const { rows } = await pool.query(`
       SELECT count(*) FILTER (WHERE b.status <> 'retired')::int AS total,
              count(*) FILTER (WHERE EXISTS (SELECT 1 FROM route_buses rb WHERE rb.bus_id = b.bus_id))::int AS assigned,
-             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM rounds ro WHERE ro.bus_id = b.bus_id
+             count(*) FILTER (WHERE EXISTS (SELECT 1 FROM rounds ro WHERE ro.bus_id = b.bus_id AND ro.status <> 'cancelled'
                AND ro.date_time_start <= NOW() AND ro.date_time_end > NOW()))::int AS on_road,
              count(*) FILTER (WHERE b.status = 'maintenance')::int AS maintenance
       FROM buses b`);
@@ -41,8 +41,8 @@ export async function getFleetSummary() {
 
 export async function getTripsSummary() {
   const { rows } = await pool.query(`
-      SELECT count(*) FILTER (WHERE trip_type = 'passenger')::int AS today,
-             count(*) FILTER (WHERE trip_type = 'passenger' AND date_time_end < NOW())::int AS done,
+      SELECT count(*) FILTER (WHERE trip_type = 'passenger' AND status <> 'cancelled')::int AS today,
+             count(*) FILTER (WHERE trip_type = 'passenger' AND status <> 'cancelled' AND date_time_end < NOW())::int AS done,
              count(*) FILTER (WHERE status = 'delayed')::int AS delayed,
              count(DISTINCT route_id) FILTER (WHERE status = 'delayed')::int AS delayed_routes
       FROM rounds
